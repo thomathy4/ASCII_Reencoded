@@ -81,3 +81,11 @@ The EUC-KR profile uses the pinned WHATWG `euc-kr` decoder index of 23,940 point
 `(lead - 0x81) * 190 + (trail - 0x41)`
 
 The decoder preserves an ASCII trail byte for reprocessing when the lead/trail pair is invalid or unmapped, so the ASCII byte is not swallowed by the error. Strict mode raises UnicodeDecodeError; replacement mode emits U+FFFD. An incomplete final lead byte is an error. The encoder uses the first pointer for duplicate mappings, converts the pointer to its lead/trail pair, and rejects unrepresentable characters and surrogate values.
+
+## 12. WHATWG Big5 codec
+
+The Big5 decoder uses the pinned `big5` index (19,782 pointers). Lead bytes are 0x81..0xFE. Valid trails are 0x40..0x7E and 0xA1..0xFE. The pointer is `(lead - 0x81) * 157 + (trail - offset)`, where offset is 0x40 below 0x7F and 0x62 otherwise. Pointers 1133, 1135, 1164, and 1166 decode to the standard's explicit two-scalar sequences rather than a single index value. The encoder uses the first index pointer for each scalar and the corresponding 157-column byte formula. Consequently, those four two-scalar decoder exceptions are not assumed to be encoder round trips.
+
+## 13. WHATWG Shift_JIS codec
+
+The Shift_JIS decoder uses the pinned `jis0208` index (11,280 pointers), plus the standard's single-byte mappings and EUDC private-use area. ASCII and byte 0x80 map directly; 0xA1..0xDF map to halfwidth katakana; lead bytes are 0x81..0x9F or 0xE0..0xFC. Two-byte pointers use 188 columns with the specified lead/trail offsets. Pointers 8836..10715 map algorithmically to U+E000 onward (EUDC). The encoder also implements the U+00A5, U+203E, and U+2212 compatibility rules; these rules are intentionally not claimed to be symmetric decoder round trips.
