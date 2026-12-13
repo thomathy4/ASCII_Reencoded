@@ -57,7 +57,7 @@ class WhatwgShiftJisCodecTests(unittest.TestCase):
             encode_shift_jis("\uE000", self.indexes)
 
     def test_yen_overline_and_minus_compatibility(self):
-        self.assertEqual(encode_shift_jis("\u00A5\u203E\u2212", self.indexes), bytes([0x5C, 0x7E, 0x81, 0x7D]))
+        self.assertEqual(encode_shift_jis("\u00A5\u203E\u2212", self.indexes), bytes([0x5C, 0x7E, 0x81, 0x7C]))
 
     def test_invalid_ascii_trail_is_reprocessed(self):
         self.assertEqual(decode_shift_jis(b"\x81B", self.indexes, errors="replace"), "\uFFFDB")
