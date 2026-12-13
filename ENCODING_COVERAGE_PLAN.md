@@ -93,3 +93,12 @@ Extend ASCII_Reencoded from a Unicode code-point catalogue to a reproducible inv
 - [ ] Add multibyte/stateful EBCDIC profiles using their full state-machine definitions and byte-sequence mappings.
 
 - [x] Record UCM source filenames listed by the pinned ICU inventory but absent from that exact commit; do not silently substitute a newer converter revision.
+
+
+### ICU mapping-directory single-byte catalogue
+
+- [x] Inventory the pinned ICU mapping directory by immutable Git commit and discover its complete `.ucm` filename set from the Git tree.
+- [x] Add a separate non-EBCDIC single-byte catalogue generator, reusing the established UCM flag and mapping-direction parser while keeping the EBCDIC dataset separate.
+- [x] Preserve converter profile names, source filenames, aliases, exact source hashes, ICU commit identity, missing-source records, and skipped multibyte profiles.
+- [x] Keep each 256-byte profile as a separate three-column CSV plus a JSON mapping record; use filename-derived keys so profile revisions do not collide.
+- [ ] Verify the generated profile count and artifact against the pinned ICU tree in GitHub Actions before treating the catalogue as complete.
