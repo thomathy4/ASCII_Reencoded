@@ -12,7 +12,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Run registry unit tests
-        run: python -m unittest tests/test_iana_charset_registry.py -v
+        run: python -m unittest discover -s tests -p 'test_iana_charset_registry.py' -v
       - name: Download and generate current IANA charset inventory
         run: python generate_iana_charset_registry.py --download --output-dir data/iana
       - name: Verify generated registry inventory
