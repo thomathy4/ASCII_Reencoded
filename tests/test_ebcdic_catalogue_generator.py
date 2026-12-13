@@ -17,6 +17,7 @@ CHARMAP
 <U0041> \\xC1 |0
 <U00A0> \\x41 |3
 <UFF21> \\xC1 |1
+<UE000> \\x42 |1
 <U2126> \\x5B |4
 <U0000> \\x00 |2
 END CHARMAP
@@ -32,6 +33,7 @@ END CHARMAP
         self.assertEqual(parsed["encode"][0x41], 0xC1)
         self.assertEqual(parsed["encode"][0x2126], 0x5B)
         self.assertEqual(parsed["fallback"][0xFF21], 0xC1)
+        self.assertEqual(parsed["always_fallback"][0xE000], 0x42)
         self.assertNotIn(0, parsed["encode"])
         self.assertEqual(parsed["counts"]["subchar"], 1)
 
