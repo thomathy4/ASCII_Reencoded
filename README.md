@@ -59,6 +59,14 @@ The Unicode CSV is UTF-8 so its Character column can show actual glyphs where pr
 
 The million-row Unicode CSV is generated on demand rather than stored as a manually maintained source file. In GitHub, open **Actions → Generate catalogues → Run workflow**. The workflow generates both the 128-row 1963 table and the full Unicode catalogue, checks the three-column structure and row counts, then uploads them as a downloadable artifact (90-day retention).
 
+## UTF byte-sequence catalogues
+
+Run the on-demand **Generate UTF catalogues** workflow to produce exhaustive per-scalar byte tables for UTF-8, UTF-16BE/LE, and UTF-32BE/LE. Each table retains the three-column contract and includes the exact octets in its Definition field. Surrogate code-point positions remain visible but are marked not encodable. The manifest separately documents BOM-aware encoding schemes; a BOM is not incorrectly folded into each character's byte sequence.
+
+## WHATWG legacy index catalogues
+
+Run **Generate WHATWG index catalogues** to produce one three-column CSV for each pinned index in the WHATWG Encoding Standard source. These include single-byte mappings, multibyte decoder indexes, null/unmapped pointers, and GB18030 range starts. Logical index pointers are explicitly not represented as byte sequences; the corresponding encoding algorithm is required to derive actual bytes. Source revision and attribution are included in the manifest.
+
 ## Scope and honest limits
 
 Unicode is a coded character set and encoding standard; UTF-8, UTF-16, and UTF-32 are encoding forms. Legacy character encodings such as ISO-8859 and Windows code pages are separate mappings and can be added as separately versioned datasets. The full Unicode catalogue is exhaustive over code-point positions; it does not pretend that each position is an assigned character.
