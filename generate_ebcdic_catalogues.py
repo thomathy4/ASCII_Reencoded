@@ -66,13 +66,13 @@ def get_header(text: str, key: str) -> str | None:
         return value[1:-1]
     return value
 
-def parse_ucm(path: Path) -> dict:
+def parse_ucm(path: Path, required_family: str | None = "EBCDIC") -> dict:
     text = path.read_text(encoding="ascii")
     code_set_name = get_header(text, "<code_set_name>") or path.stem
     mb_cur_max = int(get_header(text, "<mb_cur_max>") or "0")
     family = get_header(text, "<icu:charsetFamily>") or ""
     aliases = re.findall(r'^<icu:alias>\s+"([^"]+)"', text, re.MULTILINE)
-    if mb_cur_max != 1 or family.strip('"') != "EBCDIC":
+    if mb_cur_max != 1 or (required_family is not None and family.strip('"') != required_family):
         return {"eligible": False, "code_set_name": code_set_name, "mb_cur_max": mb_cur_max, "family": family}
     decode = [None] * 256
     decode_flags = [None] * 256
