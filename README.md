@@ -40,7 +40,7 @@ To use an already downloaded source snapshot:
 python generate_catalogue.py --ucd UnicodeData.txt --output data/unicode_catalogue.csv
 ```
 
-The generator writes UTF-8 CSV with ASCII-only field content (the character column uses a safe visible spelling for non-graphic positions). It streams rows; it does not hold the million-row catalogue in memory.
+The generator writes UTF-8 CSV so the Character column can show actual Unicode glyphs where printable. The ASCII Re-encoding column and Definition column are ASCII-only. It streams rows and does not hold the million-row catalogue in memory.
 
 ## Files
 
@@ -49,7 +49,7 @@ The generator writes UTF-8 CSV with ASCII-only field content (the character colu
 - `tests/test_encoder.py` — round-trip, malformed-input, and ASCII-output tests.
 - `SPEC.md` — normative encoding and catalogue specification.
 - `data/README.md` — data provenance and reproducibility.
-- ` .github/workflows/tests.yml` — automated test workflow.
+- `.github/workflows/tests.yml` — automated test workflow.
 
 ## Scope and honest limits
 
