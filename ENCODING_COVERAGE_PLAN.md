@@ -104,3 +104,6 @@ Extend ASCII_Reencoded from a Unicode code-point catalogue to a reproducible inv
 - [x] Verify the generated profile count and artifact against the pinned ICU tree in GitHub Actions; the main-branch run generated and validated 81 eligible profiles.
 - [x] Reject and record as skipped any nominal SBCS UCM profile containing multi-byte mapping entries (observed in the GSM 03.38 source); never flatten those sequences into a byte-position table.
 - [x] Add a generic executable ICU single-byte encoder/decoder for generated JSON profiles; retain the existing EBCDIC command-line entry point as a compatibility wrapper.
+
+
+- [x] Extend the IANA implementation-coverage cross-reference to include pinned ICU non-EBCDIC single-byte profile names and aliases; preserve ambiguous matches instead of silently selecting one.
