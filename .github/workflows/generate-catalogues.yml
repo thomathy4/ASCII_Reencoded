@@ -1,0 +1,46 @@
+name: generate-catalogues
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Generate historical ASCII X3.4-1963 table
+        run: python generate_ascii_1963.py
+      - name: Generate complete Unicode code-point catalogue
+        run: python generate_catalogue.py --download --output data/unicode_catalogue.csv
+      - name: Verify three-column catalogues
+        run: |
+          python - <<'PY'
+          import csv
+          from pathlib import Path
+          expected = ["Character", "ASCII Re-encoding", "Definition"]
+          for name, rows in [("data/ascii_x3_4_1963.csv", 128), ("data/unicode_catalogue.csv", 1114112)]:
+              with Path(name).open(encoding="utf-8", newline="") as f:
+                  reader = csv.reader(f)
+                  assert next(reader) == expected
+                  count = 0
+                  for row in reader:
+                      assert len(row) == 3, (name, count, len(row))
+                      assert row[1].isascii(), (name, count, row[1])
+                      assert row[2].isascii(), (name, count, row[2])
+                      count += 1
+              assert count == rows, (name, count, rows)
+              print(f"PASS {name}: {count:,} rows; 3 columns; ASCII encoding and definition")
+          PY
+      - name: Upload generated catalogues
+        uses: actions/upload-artifact@v4
+        with:
+          name: ASCII_Reencoded-complete-catalogues
+          path: |
+            data/ascii_x3_4_1963.csv
+            data/unicode_catalogue.csv
+            data/unicode_catalogue.csv.manifest.json
+          compression-level: 6
+          retention-days: 90
