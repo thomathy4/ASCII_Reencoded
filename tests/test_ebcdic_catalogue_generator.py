@@ -1,0 +1,60 @@
+import sys
+import tempfile
+from pathlib import Path
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from generate_ebcdic_catalogues import parse_ucm
+
+
+class EbcdicUcmParserTests(unittest.TestCase):
+    def test_roundtrip_reverse_fallback_and_encoder_only_mappings(self):
+        source = '''<code_set_name> "ibm-37_P100-1995"
+<mb_cur_max> 1
+<icu:charsetFamily> "EBCDIC"
+<icu:alias> "ibm-37_STD"
+CHARMAP
+<U0041> \\xC1 |0
+<U00A0> \\x41 |3
+<UFF21> \\xC1 |1
+<UE000> \\x42 |1
+<U2126> \\x5B |4
+<U0000> \\x00 |2
+END CHARMAP
+'''
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "test.ucm"
+            path.write_text(source, encoding="ascii")
+            parsed = parse_ucm(path)
+        self.assertTrue(parsed["eligible"])
+        self.assertEqual(parsed["decode"][0xC1], 0x41)
+        self.assertEqual(parsed["decode"][0x41], 0x00A0)
+        self.assertEqual(parsed["decode_flags"][0x41], 3)
+        self.assertEqual(parsed["encode"][0x41], 0xC1)
+        self.assertEqual(parsed["encode"][0x2126], 0x5B)
+        self.assertEqual(parsed["fallback"][0xFF21], 0xC1)
+        self.assertEqual(parsed["always_fallback"][0xE000], 0x42)
+        self.assertNotIn(0, parsed["encode"])
+        self.assertEqual(parsed["counts"]["subchar"], 1)
+
+    def test_multibyte_profiles_are_skipped(self):
+        source = '''<code_set_name> "ibm-930_P120-1999"
+<mb_cur_max> 2
+<icu:charsetFamily> "EBCDIC"
+CHARMAP
+END CHARMAP
+'''
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "test.ucm"
+            path.write_text(source, encoding="ascii")
+            parsed = parse_ucm(path)
+        self.assertFalse(parsed["eligible"])
+        self.assertEqual(parsed["mb_cur_max"], 2)
+
+    def test_ascii_source_file(self):
+        source = Path(__file__).resolve().parents[1] / "generate_ebcdic_catalogues.py"
+        source.read_bytes().decode("ascii")
+
+
+if __name__ == "__main__":
+    unittest.main()
