@@ -27,10 +27,13 @@ def category_definition(cp: int, name: str, category: str) -> tuple[str, str]:
     if name:
         if category == "Cc":
             return f"[CONTROL U+{cp:04X}]", f"Unicode control character; name: {name}."
-        ch = chr(cp)
-        if ch.isprintable() and not ch.isspace():
-            return ch, f"{name}; general category {category}."
-        return f"[U+{cp:04X} {name}]", f"{name}; general category {category}."
+        # Use the pinned UCD category, not str.isprintable(), because the
+        # Python runtime's Unicode database can lag behind the catalogue version.
+        # Control/format/separator/mark categories are labeled; graphic categories
+        # are shown as their code point's actual Unicode character.
+        if category.startswith(("C", "Z", "M")):
+            return f"[U+{cp:04X} {name}]", f"{name}; general category {category}."
+        return chr(cp), f"{name}; general category {category}."
     return f"[UNASSIGNED U+{cp:04X}]", "Unassigned code point in the pinned Unicode Character Database version."
 
 def parse_ucd(path: Path) -> dict[int, tuple[str, str]]:
@@ -84,7 +87,7 @@ def generate(ucd: Path, output: Path, version: str = UCD_VERSION) -> dict:
         "columns": ["Character", "ASCII Re-encoding", "Definition"],
         "data_rows": 0x110000, "code_point_range": "U+0000..U+10FFFF",
         "status_counts": counts,
-        "csv_encoding": "UTF-8; printable characters shown as glyphs",
+        "csv_encoding": "UTF-8; glyph display selected from pinned UnicodeData general categories",
         "ascii_reencoding_field": "ASCII-only",
         "token_grammar": r"\\uXXXX (BMP); \\UXXXXXXXX (supplementary)"
     }
