@@ -51,7 +51,7 @@ Extend ASCII_Reencoded from a Unicode code-point catalogue to a reproducible inv
 - [x] Implement WHATWG Shift_JIS including single-byte exceptions, EUDC private-use mappings, and compatibility encoder rules.
 - [x] Implement WHATWG GBK and GB18030 with two-byte indexes, four-byte ranges, pointer gap limits, and private-use compatibility mappings.
 - [x] Implement WHATWG EUC-JP, including JIS X 0208 and JIS X 0212 decode paths and encoder compatibility mappings.
-- [ ] Implement ISO-2022-JP as a separately tested stateful profile.
+- [x] Implement ISO-2022-JP stateful decode/encode, including escape transitions, output-state errors, Roman/Katakana/JIS X 0208 states, and final reset.
 - Test duplicate decode mappings, undefined byte positions, replacement/error policies, and round-trip behavior separately.
 - Do not silently use the host Python codec registry as the normative source.
 
