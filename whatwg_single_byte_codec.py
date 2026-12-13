@@ -37,7 +37,7 @@ def decode_bytes(data: bytes, encoding: str, indexes: dict, errors: str = "stric
         cp = values[byte - 0x80]
         if cp is None:
             if errors == "replace":
-                output.append("\\uFFFD")
+                output.append("\uFFFD")
                 continue
             raise UnicodeDecodeError(encoding, data, offset, offset + 1, "undefined byte mapping")
         output.append(chr(cp))
