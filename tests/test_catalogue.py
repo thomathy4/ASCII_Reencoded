@@ -72,6 +72,8 @@ class CatalogueTests(unittest.TestCase):
                 self.assertEqual(first, ["[CONTROL U+0000]", r"\u0000", "Unicode control character; name: <control> (NULL)."])
             self.assertEqual(manifest["data_rows"], 1_114_112)
             self.assertEqual(manifest["columns"], ["Character", "ASCII Re-encoding", "Definition"])
+            self.assertEqual(manifest["token_grammar"], r"\uXXXX (BMP); \UXXXXXXXX (supplementary)")
+            self.assertEqual(manifest["source_integrity"], "not pinned")
             self.assertTrue(output.with_suffix(".csv.manifest.json").exists())
 
 
