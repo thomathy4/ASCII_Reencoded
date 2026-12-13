@@ -1,0 +1,45 @@
+name: generate-whatwg-index-catalogues
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download pinned WHATWG indexes and Unicode 18 source
+        run: python generate_whatwg_catalogues.py --download --output-dir data/whatwg
+      - name: Verify index catalogues
+        run: |
+          python - <<'PY'
+          import csv, json
+          from pathlib import Path
+          root = Path("data/whatwg")
+          manifest = json.loads((root / "whatwg-indexes.manifest.json").read_text(encoding="ascii"))
+          assert manifest["whatwg_commit"] == "45c90d7e46727d282aaf7794fbae60973831749b"
+          for name, item in manifest["indexes"].items():
+              path = root / item["file"]
+              with path.open(encoding="utf-8", newline="") as handle:
+                  reader = csv.reader(handle)
+                  assert next(reader) == ["Character", "ASCII Re-encoding", "Definition"]
+                  count = 0
+                  for row in reader:
+                      assert len(row) == 3
+                      assert row[1].isascii() and row[2].isascii()
+                      count += 1
+              assert count == item["rows"], (name, count, item["rows"])
+              print(f"PASS {name}: {count:,} rows")
+          PY
+      - name: Upload WHATWG index catalogues
+        uses: actions/upload-artifact@v4
+        with:
+          name: ASCII_Reencoded-WHATWG-index-catalogues
+          path: |
+            data/whatwg/*.csv
+            data/whatwg/*.json
+          compression-level: 6
+          retention-days: 90
