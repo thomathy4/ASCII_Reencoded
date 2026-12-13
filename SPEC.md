@@ -107,3 +107,22 @@ The EUC-JP decoder uses the pinned `jis0208` and `jis0212` indexes. ASCII bytes 
 ISO-2022-JP is stateful rather than a simple independent byte-pair table. The decoder implements ASCII, Roman, Katakana, JIS X 0208 leading/trailing, escape-start, and escape states, including the output-state rule that rejects consecutive state changes without intervening text. It preserves the specified escape-byte restoration behavior and malformed-sequence replacement.
 
 The encoder tracks ASCII, Roman, and JIS X 0208 output states; emits the corresponding escape sequences; resets to ASCII at end of input; uses the pinned JIS X 0208 index; and applies the ISO-2022-JP Katakana index for halfwidth Katakana. U+00A5, U+203E, U+2212, and control-character restrictions follow the WHATWG encoder algorithm. The stateful format is not assumed to be concatenation-safe across separately encoded chunks.
+
+## 17. IANA charset registry inventory
+
+The IANA registry catalogue preserves the official Preferred MIME Name, Name, MIBenum, Source, Reference, Aliases, and Note fields, then adds a separate coverage status and implemented-profile field. This is registry metadata, not a character-to-byte mapping table. IANA defines MIBenum ranges for standards-body registrations, Unicode/10646, and vendor-specific registrations; aliases and revisions are retained rather than collapsed.
+
+The IANA inventory is versioned by retrieval timestamp, the registry page's published last-updated date, and the downloaded CSV SHA-256. A registry entry without a verified mapping remains explicitly registry-only.
+
+## 18. IBM EBCDIC single-byte profiles
+
+The EBCDIC catalogue family is derived from ICU UCM mapping files pinned to ICU commit `664a72ac0b2d9e2b7682781d339842fce6494fe3`. Only files identified as EBCDIC and `mb_cur_max=1` are included in this SBCS dataset; multibyte EBCDIC profiles are not silently flattened into one-byte tables.
+
+Each profile has 256 byte positions and the standard three-column table. The executable codec uses:
+- Decoder: UCM `|0` round-trip and `|3` reverse-fallback mappings.
+- Encoder: UCM `|0` round-trip and `|4` good one-way mappings.
+- Optional encoder fallback: UCM `|1` mappings, opt-in.
+- Private-use `|1` mappings: enabled by default, following ICU UCM behavior.
+- UCM `|2` substitution markers: recorded as metadata, not treated as character mappings.
+
+Undefined byte positions are explicit. The CCSID is kept distinct from the ICU converter profile name and version. The initial profile set includes the IBM single-byte EBCDIC variants available in the pinned ICU EBCDIC mapping source, including CCSID 37, 500, 1047, and Euro variants such as 1140.
