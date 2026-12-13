@@ -57,8 +57,9 @@ Extend ASCII_Reencoded from a Unicode code-point catalogue to a reproducible inv
 
 ### Stage 4 — Broader registry and historical standards
 
-- Inventory IANA registered charset names and aliases as a registry dataset, not as proof of mapping availability.
-- Add IBM CCSID/EBCDIC families from authoritative IBM or standards sources with exact edition/CCSID identity.
+- [x] Inventory IANA registered charset names, MIBenum values, sources, references, aliases, and notes as a registry dataset, not as proof of mapping availability.
+- [x] Add pinned ICU UCM EBCDIC single-byte profiles with explicit CCSID/profile identity, mapping directions, byte catalogues, and executable codecs.
+- [ ] Add EBCDIC multibyte/stateful CCSIDs (for example Japanese/Korean/Chinese host encodings) with their full state-machine specifications and mappings.
 - Add ISO/IEC 8859 variants, KOI8, DOS/OEM, Macintosh, national and historical standards as source material is verified.
 - Include stateful encodings, escape-shifted encodings, and vendor variants only with explicit state-machine specifications and provenance.
 - Record unsupported, obsolete, ambiguous, private, and proprietary profiles without inventing mappings.
