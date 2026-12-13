@@ -62,7 +62,7 @@ def decode_text(encoded: str) -> str:
 
 
 def _read_text(path: str) -> str:
-    return Path(path).read_text(encoding="utf-8")
+    with Path(path).open("r", encoding="utf-8", newline="") as handle:\n        return handle.read()
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -88,7 +88,7 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "encode-file":
             Path(args.destination).write_text(encode_text(_read_text(args.source)), encoding="ascii", newline="")
         else:
-            Path(args.destination).write_text(decode_text(Path(args.source).read_text(encoding="ascii")), encoding="utf-8", newline="")
+            Path(args.destination).write_text(decode_text(Path(args.source).open("r", encoding="ascii", newline="").read()), encoding="utf-8", newline="")
     except (OSError, UnicodeError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
