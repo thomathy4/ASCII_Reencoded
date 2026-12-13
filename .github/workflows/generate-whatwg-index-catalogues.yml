@@ -1,6 +1,12 @@
 name: generate-whatwg-index-catalogues
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'generate_whatwg_catalogues.py'
+      - 'generate_catalogue.py'
+      - '.github/workflows/generate-whatwg-index-catalogues.yml'
 permissions:
   contents: read
 jobs:
