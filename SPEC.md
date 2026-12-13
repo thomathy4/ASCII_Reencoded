@@ -101,3 +101,9 @@ The GBK and GB18030 encoders are deliberately distinct: GBK refuses characters t
 ## 15. WHATWG EUC-JP codec
 
 The EUC-JP decoder uses the pinned `jis0208` and `jis0212` indexes. ASCII bytes map identically. The 0x8E prefix selects halfwidth Katakana bytes 0xA1..0xDF. The 0x8F prefix selects the JIS X 0212 three-byte path; ordinary two-byte sequences use JIS X 0208. Two-byte pointers use 94 columns: `(lead - 0xA1) * 94 + trail - 0xA1`. The encoder uses JIS X 0208 only, with explicit U+00A5, U+203E, halfwidth Katakana, and U+2212 compatibility rules. A character present only in JIS X 0212 is therefore decodable but not encodable by this WHATWG encoder.
+
+## 16. WHATWG ISO-2022-JP codec
+
+ISO-2022-JP is stateful rather than a simple independent byte-pair table. The decoder implements ASCII, Roman, Katakana, JIS X 0208 leading/trailing, escape-start, and escape states, including the output-state rule that rejects consecutive state changes without intervening text. It preserves the specified escape-byte restoration behavior and malformed-sequence replacement.
+
+The encoder tracks ASCII, Roman, and JIS X 0208 output states; emits the corresponding escape sequences; resets to ASCII at end of input; uses the pinned JIS X 0208 index; and applies the ISO-2022-JP Katakana index for halfwidth Katakana. U+00A5, U+203E, U+2212, and control-character restrictions follow the WHATWG encoder algorithm. The stateful format is not assumed to be concatenation-safe across separately encoded chunks.
