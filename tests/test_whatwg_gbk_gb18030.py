@@ -13,6 +13,7 @@ class WhatwgGbkGb18030CodecTests(unittest.TestCase):
     def setUp(self):
         self.gb_index = [None] * 23940
         self.gb_index[0] = 0x4E00
+        self.gb_index[6432] = 0x20AC
         self.ranges = [[0, 0x80], [189000, 0x10000]]
         self.indexes = {"gb18030": self.gb_index, "gb18030-ranges": self.ranges}
 
