@@ -94,6 +94,12 @@ The `whatwg_big5_shift_jis_codec.py` module adds byte-level Big5 and Shift_JIS e
 
 Run **Generate IANA charset registry** to retrieve the current official IANA Character Sets CSV and produce a provenance manifest with its SHA-256, retrieval timestamp, record count, and source URL. The inventory preserves registered names, MIBenum values, sources, references, aliases and notes. It is registry metadata only: an IANA registration or alias is not evidence that a codec is implemented or that a mapping table exists. The artifact is generated on demand and is retained for 90 days.
 
+## ICU non-EBCDIC single-byte profiles
+
+Run **Generate ICU non-EBCDIC single-byte catalogues** to inventory every `.ucm` mapping file in the pinned ICU mappings tree, select profiles whose headers declare `mb_cur_max=1`, and exclude EBCDIC profiles (catalogued separately). Each eligible profile receives a 256-position three-column CSV and a JSON mapping record with independent decoder/encoder mappings, UCM flags, aliases, source filename, source URL, SHA-256 and pinned ICU commit. Profile keys derive from source filenames, so different revisions of a converter remain distinct. Multibyte profiles are recorded as skipped; missing pinned source files are recorded rather than silently substituted. This is an ICU mapping-directory subset, not a claim to cover every historical or registered encoding.
+
+The generated JSON uses the same mapping-field contract as the EBCDIC profile JSON. The IANA registry remains separate metadata and does not establish implementation coverage.
+
 ## IBM EBCDIC single-byte profiles
 
 The EBCDIC workflow downloads pinned ICU UCM mapping sources and generates a 256-position, three-column catalogue for each single-byte EBCDIC profile. It includes the IBM CCSID/profile identity, source URL and SHA-256, and separate decoder and encoder mappings. Multibyte EBCDIC profiles are recorded as out of scope for this single-byte generator rather than flattened.
