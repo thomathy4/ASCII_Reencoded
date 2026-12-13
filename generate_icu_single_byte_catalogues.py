@@ -27,7 +27,8 @@ def request_bytes(url: str) -> bytes:
 
 
 def discover_sources() -> tuple[list[str], str]:
-    payload = json.loads(request_bytes(TREE_URL).decode("utf-8"))
+    tree_bytes = request_bytes(TREE_URL)
+    payload = json.loads(tree_bytes.decode("utf-8"))
     if payload.get("sha") != ICU_COMMIT:
         raise ValueError("ICU tree response did not match the pinned commit")
     if payload.get("truncated"):
@@ -41,7 +42,7 @@ def discover_sources() -> tuple[list[str], str]:
     )
     if not names:
         raise ValueError("No UCM mapping sources were found in the pinned ICU tree")
-    return names, hashlib.sha256(request_bytes(TREE_URL)).hexdigest()
+    return names, hashlib.sha256(tree_bytes).hexdigest()
 
 
 def download_one(source_dir: Path, file_name: str) -> dict:
