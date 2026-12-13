@@ -46,6 +46,8 @@ def profile_aliases(ccsid: int) -> set[str]:
         f"csibm{ccsid}", f"csibm{ccsid:03d}", f"ibm{ccsid}p1001995",
         f"ibm{ccsid}p1001997", f"ibm{ccsid}p1001999"
     }
+    if ccsid >= 1000:
+        values.update({f"ibm0{ccsid}", f"cp0{ccsid}", f"csibm0{ccsid}"})
     return {normalize(value) for value in values}
 
 def classify_row(row: dict[str, str], ebcdic_profiles: dict | None = None) -> tuple[str, str]:
