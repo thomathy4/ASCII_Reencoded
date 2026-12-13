@@ -14,8 +14,10 @@ IANA_CSV_URL = "https://www.iana.org/assignments/character-sets/character-sets-1
 IANA_PAGE_URL = "https://www.iana.org/assignments/character-sets"
 IANA_LAST_UPDATED = "2026-10-02"
 COLUMNS = ["Preferred MIME Name", "Name", "MIBenum", "Source", "Reference", "Aliases", "Note"]
+ASCII_LABELS = {"us-ascii", "ascii", "csascii", "ansi_x3.4-1968", "iso646-us"}
+WHATWG_LABEL_ALIASES = {"iso-8859-1": "windows-1252", "iso_8859-1:1987": "windows-1252", "latin1": "windows-1252", "l1": "windows-1252"}
 WHATWG_LABELS = {
-    "us-ascii", "ascii", "iso-8859-1", "latin1", "windows-1252",
+    "windows-1252",
     "windows-874", "windows-1250", "windows-1251", "windows-1253",
     "windows-1254", "windows-1255", "windows-1256", "windows-1257",
     "windows-1258", "iso-8859-2", "iso-8859-3", "iso-8859-4",
@@ -46,6 +48,11 @@ def classify_row(row: dict[str, str], ebcdic_profiles: dict | None = None) -> tu
     names = [row.get("Preferred MIME Name", ""), row.get("Name", "")]
     names.extend(row.get("Aliases", "").splitlines())
     normalized = {normalize(name.strip()) for name in names if name.strip()}
+    if any(normalize(label) in normalized for label in ASCII_LABELS):
+        return "ASCII core profile present", "US-ASCII / historical ASCII"
+    for alias, target in WHATWG_LABEL_ALIASES.items():
+        if normalize(alias) in normalized:
+            return "WHATWG alias to windows-1252; not a separate ISO-8859-1 mapping", target
     for label in WHATWG_LABELS:
         if normalize(label) in normalized:
             return "WHATWG mapping/profile present", label
