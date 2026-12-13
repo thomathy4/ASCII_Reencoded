@@ -13,7 +13,7 @@ class CodecTests(unittest.TestCase):
         self.assertEqual(encode_text("\n"), r"\u000A")
 
     def test_mixed_round_trip(self):
-        value = "ASCII / café / 東京 / 😀"
+        value = "ASCII / caf\u00E9 / \u6771\u4EAC / \U0001F600"
         encoded = encode_text(value)
         self.assertTrue(encoded.isascii())
         self.assertEqual(decode_text(encoded), value)
