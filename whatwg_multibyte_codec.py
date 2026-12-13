@@ -5,7 +5,19 @@ import argparse
 import json
 from pathlib import Path
 
-INDEX_LENGTHS = {"euc-kr": 23940, "big5": 19782, "jis0208": 11280}
+INDEX_LENGTHS = {"euc-kr": 23940, "big5": 19782, "jis0208": 11280, "gb18030": 23940}
+GB18030_RANGE_LIMITS = (39419, 189000, 1237575)
+GB18030_PUA_ENCODER = {
+    0xE78D: bytes.fromhex("A6 D9"), 0xE78E: bytes.fromhex("A6 DA"),
+    0xE78F: bytes.fromhex("A6 DB"), 0xE790: bytes.fromhex("A6 DC"),
+    0xE791: bytes.fromhex("A6 DD"), 0xE792: bytes.fromhex("A6 DE"),
+    0xE793: bytes.fromhex("A6 DF"), 0xE794: bytes.fromhex("A6 EC"),
+    0xE795: bytes.fromhex("A6 ED"), 0xE796: bytes.fromhex("A6 F3"),
+    0xE81E: bytes.fromhex("FE 59"), 0xE826: bytes.fromhex("FE 61"),
+    0xE82B: bytes.fromhex("FE 66"), 0xE82C: bytes.fromhex("FE 67"),
+    0xE832: bytes.fromhex("FE 6D"), 0xE843: bytes.fromhex("FE 7E"),
+    0xE854: bytes.fromhex("FE 90"), 0xE864: bytes.fromhex("FE A0")
+}
 BIG5_SEQUENCE_MAPPINGS = {
     1133: "\u00CA\u0304",
     1135: "\u00CA\u030C",
@@ -235,13 +247,194 @@ def encode_shift_jis(text: str, indexes: dict) -> bytes:
         output.extend((leading + leading_offset, trailing + trail_offset))
     return bytes(output)
 
+
+def validate_gb18030_ranges(indexes: dict) -> list[list[int]]:
+    values = indexes.get("gb18030-ranges")
+    if not isinstance(values, list) or len(values) < 2:
+        raise ValueError("WHATWG gb18030-ranges index must contain ordered range starts")
+    if values[0][0] != 0 or values[-1][0] != 189000:
+        raise ValueError("WHATWG gb18030-ranges must include the canonical first and final pointer starts")
+    previous_pointer = previous_codepoint = -1
+    for item in values:
+        if not isinstance(item, list) or len(item) != 2:
+            raise ValueError("each GB18030 range entry must be a [pointer, code point] pair")
+        pointer, cp = item
+        if not isinstance(pointer, int) or not isinstance(cp, int) or pointer <= previous_pointer or cp <= previous_codepoint:
+            raise ValueError("GB18030 range starts must be strictly increasing integer pairs")
+        previous_pointer, previous_codepoint = pointer, cp
+    return values
+
+def gb18030_range_codepoint(pointer: int, ranges: list[list[int]]) -> int | None:
+    low_limit, high_start, max_pointer = GB18030_RANGE_LIMITS
+    if (low_limit < pointer < high_start) or pointer > max_pointer:
+        return None
+    if pointer == 7457:
+        return 0xE7C7
+    candidate = None
+    for pointer_start, cp_start in ranges:
+        if pointer_start <= pointer:
+            candidate = (pointer_start, cp_start)
+        else:
+            break
+    if candidate is None:
+        return None
+    pointer_start, cp_start = candidate
+    cp = cp_start + pointer - pointer_start
+    if cp > 0x10FFFF or 0xD800 <= cp <= 0xDFFF:
+        return None
+    return cp
+
+def gb18030_range_pointer(cp: int, ranges: list[list[int]]) -> int:
+    if cp == 0xE7C7:
+        return 7457
+    candidate = None
+    for pointer_start, cp_start in ranges:
+        if cp_start <= cp:
+            candidate = (pointer_start, cp_start)
+        else:
+            break
+    if candidate is None:
+        raise ValueError(f"no GB18030 range start for U+{cp:04X}")
+    pointer_start, cp_start = candidate
+    return pointer_start + cp - cp_start
+
+def decode_gb18030(data: bytes, indexes: dict, errors: str = "strict") -> str:
+    if errors not in ("strict", "replace"):
+        raise ValueError("errors must be 'strict' or 'replace'")
+    values = validate_index(indexes, "gb18030")
+    ranges = validate_gb18030_ranges(indexes)
+    output = []
+    first = second = third = None
+    first_offset = second_offset = third_offset = None
+    offset = 0
+    while offset < len(data):
+        byte = data[offset]
+        if third is not None:
+            if not 0x30 <= byte <= 0x39:
+                start = first_offset
+                offset = second_offset
+                first = second = third = None
+                first_offset = second_offset = third_offset = None
+                _decode_error(data, "gb18030", start, start + 1, "invalid GB18030 four-byte sequence", errors, output)
+                continue
+            pointer = ((first - 0x81) * 12600
+                       + (second - 0x30) * 1260
+                       + (third - 0x81) * 10
+                       + byte - 0x30)
+            cp = gb18030_range_codepoint(pointer, ranges)
+            start = first_offset
+            first = second = third = None
+            first_offset = second_offset = third_offset = None
+            offset += 1
+            if cp is None:
+                _decode_error(data, "gb18030", start, offset, "unmapped GB18030 four-byte pointer", errors, output)
+            else:
+                output.append(chr(cp))
+            continue
+        if second is not None:
+            if 0x81 <= byte <= 0xFE:
+                third, third_offset = byte, offset
+                offset += 1
+                continue
+            start = first_offset
+            offset = second_offset
+            first = second = None
+            first_offset = second_offset = third_offset = None
+            _decode_error(data, "gb18030", start, start + 1, "invalid GB18030 four-byte sequence", errors, output)
+            continue
+        if first is not None:
+            if 0x30 <= byte <= 0x39:
+                second, second_offset = byte, offset
+                offset += 1
+                continue
+            trail_offset = 0x40 if byte < 0x7F else 0x41
+            pointer = ((first - 0x81) * 190 + byte - trail_offset
+                       if 0x40 <= byte <= 0x7E or 0x80 <= byte <= 0xFE else None)
+            cp = values[pointer] if pointer is not None and 0 <= pointer < len(values) else None
+            start = first_offset
+            first = None
+            first_offset = None
+            if cp is not None:
+                output.append(chr(cp))
+                offset += 1
+                continue
+            end = start + 1 if byte < 0x80 else offset + 1
+            _decode_error(data, "gb18030", start, end, "invalid or unmapped GB18030 two-byte sequence", errors, output)
+            if byte >= 0x80:
+                offset += 1
+            continue
+        if byte < 0x80:
+            output.append(chr(byte))
+            offset += 1
+        elif byte == 0x80:
+            output.append(chr(0x20AC))
+            offset += 1
+        elif 0x81 <= byte <= 0xFE:
+            first, first_offset = byte, offset
+            offset += 1
+        else:
+            _decode_error(data, "gb18030", offset, offset + 1, "invalid GB18030 lead byte", errors, output)
+            offset += 1
+    if first is not None:
+        _decode_error(data, "gb18030", first_offset, len(data), "incomplete GB18030 sequence", errors, output)
+    elif second is not None or third is not None:
+        _decode_error(data, "gb18030", first_offset, len(data), "incomplete GB18030 sequence", errors, output)
+    return "".join(output)
+
+def encode_gbk(text: str, indexes: dict) -> bytes:
+    return _encode_gb18030(text, indexes, is_gbk=True)
+
+def encode_gb18030(text: str, indexes: dict) -> bytes:
+    return _encode_gb18030(text, indexes, is_gbk=False)
+
+def _encode_gb18030(text: str, indexes: dict, is_gbk: bool) -> bytes:
+    values = validate_index(indexes, "gb18030")
+    ranges = validate_gb18030_ranges(indexes)
+    reverse = build_reverse_index(values)
+    output = bytearray()
+    for offset, character in enumerate(text):
+        cp = ord(character)
+        if 0xD800 <= cp <= 0xDFFF:
+            raise UnicodeEncodeError("gbk" if is_gbk else "gb18030", text, offset, offset + 1, "surrogate is not a Unicode scalar value")
+        if cp < 0x80:
+            output.append(cp)
+            continue
+        if cp == 0xE5E5:
+            raise UnicodeEncodeError("gbk" if is_gbk else "gb18030", text, offset, offset + 1, "U+E5E5 is excluded by the WHATWG compatibility mapping")
+        if is_gbk and cp == 0x20AC:
+            output.append(0x80)
+            continue
+        special = GB18030_PUA_ENCODER.get(cp)
+        if special is not None:
+            output.extend(special)
+            continue
+        pointer = reverse.get(cp)
+        if pointer is not None:
+            trailing = pointer % 190
+            trail_offset = 0x40 if trailing < 0x3F else 0x41
+            output.extend((pointer // 190 + 0x81, trailing + trail_offset))
+            continue
+        if is_gbk:
+            raise UnicodeEncodeError("gbk", text, offset, offset + 1, "character is not representable in GBK")
+        pointer = gb18030_range_pointer(cp, ranges)
+        if pointer < 0 or pointer > GB18030_RANGE_LIMITS[2]:
+            raise UnicodeEncodeError("gb18030", text, offset, offset + 1, "GB18030 range pointer is out of bounds")
+        byte1 = pointer // 12600
+        pointer %= 12600
+        byte2 = pointer // 1260
+        pointer %= 1260
+        byte3 = pointer // 10
+        byte4 = pointer % 10
+        output.extend((byte1 + 0x81, byte2 + 0x30, byte3 + 0x81, byte4 + 0x30))
+    return bytes(output)
+
 def load_indexes(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operation", choices=("encode", "decode"))
-    parser.add_argument("encoding", choices=("euc-kr", "big5", "shift_jis"))
+    parser.add_argument("encoding", choices=("euc-kr", "big5", "shift_jis", "gbk", "gb18030"))
     parser.add_argument("value", help="Unicode text for encode; space-separated hex bytes for decode")
     parser.add_argument("--indexes", type=Path, default=Path("data/source/whatwg-indexes.json"))
     parser.add_argument("--errors", choices=("strict", "replace"), default="strict")
@@ -251,8 +444,12 @@ def main() -> int:
         result = encode_euc_kr(args.value, indexes) if args.operation == "encode" else decode_euc_kr(bytes.fromhex(args.value), indexes, args.errors)
     elif args.encoding == "big5":
         result = encode_big5(args.value, indexes) if args.operation == "encode" else decode_big5(bytes.fromhex(args.value), indexes, args.errors)
-    else:
+    elif args.encoding == "shift_jis":
         result = encode_shift_jis(args.value, indexes) if args.operation == "encode" else decode_shift_jis(bytes.fromhex(args.value), indexes, args.errors)
+    elif args.encoding == "gbk":
+        result = encode_gbk(args.value, indexes) if args.operation == "encode" else decode_gb18030(bytes.fromhex(args.value), indexes, args.errors)
+    else:
+        result = encode_gb18030(args.value, indexes) if args.operation == "encode" else decode_gb18030(bytes.fromhex(args.value), indexes, args.errors)
     if args.operation == "encode":
         print(" ".join(f"{byte:02X}" for byte in result))
     else:

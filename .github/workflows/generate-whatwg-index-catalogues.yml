@@ -52,6 +52,12 @@ jobs:
           assert encode_big5("\u4E00", indexes) == bytes.fromhex("A4 40")
           assert decode_shift_jis(bytes.fromhex("82 A0"), indexes) == "\u3042"
           assert encode_shift_jis("\u3042", indexes) == bytes.fromhex("82 A0")
+          from whatwg_multibyte_codec import decode_gb18030, encode_gbk, encode_gb18030
+          assert decode_gb18030(bytes.fromhex("D2 BB"), indexes) == "\u4E00"
+          assert encode_gbk("\u4E00", indexes) == bytes.fromhex("D2 BB")
+          assert encode_gbk("\u20AC", indexes) == bytes.fromhex("80")
+          assert decode_gb18030(bytes.fromhex("90 30 81 30"), indexes) == "\U00010000"
+          assert encode_gb18030("\U00010000", indexes) == bytes.fromhex("90 30 81 30")
           print("PASS real pinned WHATWG indexes: windows-1252 EURO SIGN and EUC-KR HANGUL SYLLABLE GA")
           PY
       - name: Upload WHATWG index catalogues

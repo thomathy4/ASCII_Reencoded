@@ -49,7 +49,8 @@ Extend ASCII_Reencoded from a Unicode code-point catalogue to a reproducible inv
 - [x] Implement the WHATWG EUC-KR two-byte pointer algorithm, including ASCII trail reprocessing and malformed/incomplete sequence handling.
 - [x] Implement WHATWG Big5 including its four explicit two-scalar decoder mappings.
 - [x] Implement WHATWG Shift_JIS including single-byte exceptions, EUDC private-use mappings, and compatibility encoder rules.
-- [ ] Implement GBK/GB18030, EUC-JP, and ISO-2022-JP as separate, tested profiles.
+- [x] Implement WHATWG GBK and GB18030 with two-byte indexes, four-byte ranges, pointer gap limits, and private-use compatibility mappings.
+- [ ] Implement EUC-JP and ISO-2022-JP as separate, tested profiles.
 - Test duplicate decode mappings, undefined byte positions, replacement/error policies, and round-trip behavior separately.
 - Do not silently use the host Python codec registry as the normative source.
 
