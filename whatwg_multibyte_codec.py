@@ -250,8 +250,18 @@ def encode_shift_jis(text: str, indexes: dict) -> bytes:
 
 def validate_gb18030_ranges(indexes: dict) -> list[list[int]]:
     values = indexes.get("gb18030-ranges")
-    if not isinstance(values, list) or len(values) != 207:
-        raise ValueError("WHATWG gb18030-ranges index must contain exactly 207 ranges")
+    if not isinstance(values, list) or len(values) < 2:
+        raise ValueError("WHATWG gb18030-ranges index must contain ordered range starts")
+    if values[0][0] != 0 or values[-1][0] != 189000:
+        raise ValueError("WHATWG gb18030-ranges must include the canonical first and final pointer starts")
+    previous_pointer = previous_codepoint = -1
+    for item in values:
+        if not isinstance(item, list) or len(item) != 2:
+            raise ValueError("each GB18030 range entry must be a [pointer, code point] pair")
+        pointer, cp = item
+        if not isinstance(pointer, int) or not isinstance(cp, int) or pointer <= previous_pointer or cp <= previous_codepoint:
+            raise ValueError("GB18030 range starts must be strictly increasing integer pairs")
+        previous_pointer, previous_codepoint = pointer, cp
     return values
 
 def gb18030_range_codepoint(pointer: int, ranges: list[list[int]]) -> int | None:
