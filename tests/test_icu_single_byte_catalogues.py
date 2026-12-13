@@ -9,6 +9,28 @@ import generate_icu_single_byte_catalogues as generator
 
 
 class IcuSingleByteCatalogueTests(unittest.TestCase):
+    def test_multibyte_mapping_in_single_byte_header_is_recorded_as_skipped(self):
+        source = '''<code_set_name> "gsm-03.38-2009"
+<mb_cur_max> 1
+<icu:charsetFamily> "ASCII"
+CHARMAP
+<U00A4> \\x1B\\x65 |0
+END CHARMAP
+'''
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            sources, output = root / "src", root / "out"
+            sources.mkdir()
+            (sources / "gsm-03.38-2009.ucm").write_text(source, encoding="ascii")
+            ucd = root / "UnicodeData.txt"
+            ucd.write_text("test", encoding="ascii")
+            digest = hashlib.sha256(b"test").hexdigest()
+            with patch.object(generator, "UCD_SHA256", digest), patch.object(generator, "parse_ucd", return_value={}):
+                manifest = generator.generate(sources, ucd, output, ["gsm-03.38-2009.ucm"])
+            self.assertEqual(manifest["profiles"], {})
+            self.assertEqual(len(manifest["skipped"]), 1)
+            self.assertIn("multi-byte mapping entries", manifest["skipped"][0]["reason"])
+
     def test_profile_key_is_stable_and_filename_based(self):
         self.assertEqual(generator.profile_key("iso-8859_10-1998.ucm"), "iso_8859_10_1998")
 
