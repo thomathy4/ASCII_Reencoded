@@ -5,7 +5,7 @@ import argparse
 import json
 from pathlib import Path
 
-INDEX_LENGTHS = {"euc-kr": 23940, "big5": 19782, "jis0208": 11280, "gb18030": 23940}
+INDEX_LENGTHS = {"euc-kr": 23940, "big5": 19782, "jis0208": 11280, "jis0212": 8836, "gb18030": 23940}
 GB18030_RANGE_LIMITS = (39419, 189000, 1237575)
 GB18030_PUA_ENCODER = {
     0xE78D: bytes.fromhex("A6 D9"), 0xE78E: bytes.fromhex("A6 DA"),
@@ -428,13 +428,95 @@ def _encode_gb18030(text: str, indexes: dict, is_gbk: bool) -> bytes:
         output.extend((byte1 + 0x81, byte2 + 0x30, byte3 + 0x81, byte4 + 0x30))
     return bytes(output)
 
+
+def decode_euc_jp(data: bytes, indexes: dict, errors: str = "strict") -> str:
+    if errors not in ("strict", "replace"):
+        raise ValueError("errors must be 'strict' or 'replace'")
+    jis0208 = validate_index(indexes, "jis0208")
+    jis0212 = validate_index(indexes, "jis0212")
+    output = []
+    leading = None
+    leading_offset = None
+    use_jis0212 = False
+    offset = 0
+    while offset < len(data):
+        byte = data[offset]
+        if leading == 0x8E and 0xA1 <= byte <= 0xDF:
+            output.append(chr(0xFF61 - 0xA1 + byte))
+            leading = leading_offset = None
+            offset += 1
+            continue
+        if leading == 0x8F and 0xA1 <= byte <= 0xFE:
+            use_jis0212 = True
+            leading, leading_offset = byte, leading_offset
+            offset += 1
+            continue
+        if leading is not None:
+            start = leading_offset
+            cp = None
+            if 0xA1 <= leading <= 0xFE and 0xA1 <= byte <= 0xFE:
+                pointer = (leading - 0xA1) * 94 + byte - 0xA1
+                table = jis0212 if use_jis0212 else jis0208
+                cp = table[pointer] if pointer < len(table) else None
+            leading = leading_offset = None
+            use_jis0212 = False
+            if cp is not None:
+                output.append(chr(cp))
+                offset += 1
+                continue
+            end = start + 1 if byte < 0x80 else offset + 1
+            _decode_error(data, "euc_jp", start, end, "invalid or unmapped EUC-JP sequence", errors, output)
+            if byte >= 0x80:
+                offset += 1
+            continue
+        if byte < 0x80:
+            output.append(chr(byte))
+            offset += 1
+        elif byte in (0x8E, 0x8F) or 0xA1 <= byte <= 0xFE:
+            leading, leading_offset = byte, offset
+            offset += 1
+        else:
+            _decode_error(data, "euc_jp", offset, offset + 1, "invalid EUC-JP lead byte", errors, output)
+            offset += 1
+    if leading is not None:
+        _decode_error(data, "euc_jp", leading_offset, len(data), "incomplete EUC-JP sequence", errors, output)
+    return "".join(output)
+
+def encode_euc_jp(text: str, indexes: dict) -> bytes:
+    jis0208 = validate_index(indexes, "jis0208")
+    reverse = build_reverse_index(jis0208)
+    output = bytearray()
+    for offset, character in enumerate(text):
+        cp = ord(character)
+        if 0xD800 <= cp <= 0xDFFF:
+            raise UnicodeEncodeError("euc_jp", text, offset, offset + 1, "surrogate is not a Unicode scalar value")
+        if cp < 0x80:
+            output.append(cp)
+            continue
+        if cp == 0x00A5:
+            output.append(0x5C)
+            continue
+        if cp == 0x203E:
+            output.append(0x7E)
+            continue
+        if 0xFF61 <= cp <= 0xFF9F:
+            output.extend((0x8E, cp - 0xFF61 + 0xA1))
+            continue
+        if cp == 0x2212:
+            cp = 0xFF0D
+        pointer = reverse.get(cp)
+        if pointer is None:
+            raise UnicodeEncodeError("euc_jp", text, offset, offset + 1, "character is not representable in EUC-JP encoder")
+        output.extend((pointer // 94 + 0xA1, pointer % 94 + 0xA1))
+    return bytes(output)
+
 def load_indexes(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operation", choices=("encode", "decode"))
-    parser.add_argument("encoding", choices=("euc-kr", "big5", "shift_jis", "gbk", "gb18030"))
+    parser.add_argument("encoding", choices=("euc-kr", "big5", "shift_jis", "gbk", "gb18030", "euc-jp"))
     parser.add_argument("value", help="Unicode text for encode; space-separated hex bytes for decode")
     parser.add_argument("--indexes", type=Path, default=Path("data/source/whatwg-indexes.json"))
     parser.add_argument("--errors", choices=("strict", "replace"), default="strict")
@@ -446,6 +528,8 @@ def main() -> int:
         result = encode_big5(args.value, indexes) if args.operation == "encode" else decode_big5(bytes.fromhex(args.value), indexes, args.errors)
     elif args.encoding == "shift_jis":
         result = encode_shift_jis(args.value, indexes) if args.operation == "encode" else decode_shift_jis(bytes.fromhex(args.value), indexes, args.errors)
+    elif args.encoding == "euc-jp":
+        result = encode_euc_jp(args.value, indexes) if args.operation == "encode" else decode_euc_jp(bytes.fromhex(args.value), indexes, args.errors)
     elif args.encoding == "gbk":
         result = encode_gbk(args.value, indexes) if args.operation == "encode" else decode_gb18030(bytes.fromhex(args.value), indexes, args.errors)
     else:

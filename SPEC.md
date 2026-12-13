@@ -97,3 +97,7 @@ Both decoders use the pinned `gb18030` two-byte index and the 207-entry `gb18030
 For two-byte mappings, the pointer is `(lead - 0x81) * 190 + (trail - offset)`, with offset 0x40 below 0x7F and 0x41 otherwise. Four-byte pointers use the mixed-radix 126 × 10 × 126 × 10 formula specified by WHATWG. The range algorithms preserve the special pointer 7457 to U+E7C7 and reject pointer gaps and out-of-range values. U+E5E5 is explicitly rejected by the encoder, and the specified private-use compatibility mappings are retained.
 
 The GBK and GB18030 encoders are deliberately distinct: GBK refuses characters that require four bytes, whereas GB18030 falls back to the range mapping. The GBK decoder still accepts the four-byte decoder sequences because that is the WHATWG compatibility algorithm.
+
+## 15. WHATWG EUC-JP codec
+
+The EUC-JP decoder uses the pinned `jis0208` and `jis0212` indexes. ASCII bytes map identically. The 0x8E prefix selects halfwidth Katakana bytes 0xA1..0xDF. The 0x8F prefix selects the JIS X 0212 three-byte path; ordinary two-byte sequences use JIS X 0208. Two-byte pointers use 94 columns: `(lead - 0xA1) * 94 + trail - 0xA1`. The encoder uses JIS X 0208 only, with explicit U+00A5, U+203E, halfwidth Katakana, and U+2212 compatibility rules. A character present only in JIS X 0212 is therefore decodable but not encodable by this WHATWG encoder.
