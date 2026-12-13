@@ -33,7 +33,7 @@ class EbcdicSingleByteCodecTests(unittest.TestCase):
         self.assertEqual(encode_text("\uFF21", self.profile, allow_fallback=True), bytes.fromhex("C1"))
 
     def test_private_use_fallback_is_always_available(self):
-        self.assertEqual(encode_text("\\uE000", self.profile), bytes.fromhex("42"))
+        self.assertEqual(encode_text("\uE000", self.profile), bytes.fromhex("42"))
 
     def test_unrepresentable_and_surrogate(self):
         with self.assertRaises(UnicodeEncodeError):
