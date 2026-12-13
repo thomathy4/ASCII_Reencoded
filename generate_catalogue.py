@@ -98,7 +98,7 @@ def generate(ucd: Path, output: Path, version: str = UCD_VERSION) -> dict:
         "status_counts": counts,
         "csv_encoding": "UTF-8; glyph display selected from pinned UnicodeData general categories",
         "ascii_reencoding_field": "ASCII-only",
-        "token_grammar": r"\\uXXXX (BMP); \\UXXXXXXXX (supplementary)"
+        "token_grammar": r"\uXXXX (BMP); \UXXXXXXXX (supplementary)"
     }
     output.with_suffix(output.suffix + ".manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="ascii")
     return manifest
