@@ -50,7 +50,7 @@ def generate(index_path: Path, ucd_path: Path, output_dir: Path) -> dict:
         unmapped = 0
         rows = 0
         with output.open("w", encoding="utf-8", newline="") as handle:
-            writer = csv.writer(handle, lineterminator="\\n")
+            writer = csv.writer(handle, lineterminator="\n")
             writer.writerow(HEADER)
             if index_name in SINGLE_BYTE:
                 for byte in range(0x80):
@@ -99,7 +99,7 @@ def generate(index_path: Path, ucd_path: Path, output_dir: Path) -> dict:
         "indexes": inventory,
         "license": "WHATWG Encoding Standard repository: CC BY 4.0 for the work; source attribution is required."
     }
-    (output_dir / "whatwg-indexes.manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\\n", encoding="ascii")
+    (output_dir / "whatwg-indexes.manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="ascii")
     return manifest
 
 def main() -> int:
