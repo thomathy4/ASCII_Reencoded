@@ -106,7 +106,7 @@ def generate(source_dir: Path, ucd_path: Path, output_dir: Path, file_names: lis
         if not parsed["eligible"]:
             skipped.append({"file": file_name, "reason": f"not single-byte (mb_cur_max={parsed['mb_cur_max']})"})
             continue
-        if parsed["family"].upper() == "EBCDIC" or "EBCDIC" in filename.upper() or "EBCDIC" in parsed["code_set_name"].upper():
+        if parsed["family"].upper() == "EBCDIC" or "EBCDIC" in file_name.upper() or "EBCDIC" in parsed["code_set_name"].upper():
             skipped.append({"file": file_name, "reason": "EBCDIC profile is catalogued separately"})
             continue
         key = profile_key(file_name)
