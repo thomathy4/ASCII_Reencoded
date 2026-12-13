@@ -1,4 +1,5 @@
 import hashlib
+import io
 import json
 import tempfile
 import unittest
@@ -30,6 +31,26 @@ END CHARMAP
             self.assertEqual(manifest["profiles"], {})
             self.assertEqual(len(manifest["skipped"]), 1)
             self.assertIn("multi-byte mapping entries", manifest["skipped"][0]["reason"])
+
+
+    def test_raw_github_rate_limit_falls_back_to_pinned_cdn(self):
+        raw_url = generator.MAPPINGS_BASE + "windows-1252.ucm"
+        calls = []
+
+        def fake_urlopen(request, timeout=90):
+            calls.append(request.full_url)
+            if len(calls) == 1:
+                raise generator.urllib.error.HTTPError(
+                    request.full_url, 403, "rate limit exceeded", None, None
+                )
+            return io.BytesIO(b"pinned UCM bytes")
+
+        with patch.object(generator.urllib.request, "urlopen", side_effect=fake_urlopen):
+            self.assertEqual(generator.request_bytes(raw_url), b"pinned UCM bytes")
+
+        self.assertEqual(len(calls), 2)
+        self.assertIn("cdn.jsdelivr.net/gh/unicode-org/icu@", calls[1])
+        self.assertIn(generator.ICU_COMMIT, calls[1])
 
     def test_profile_key_is_stable_and_filename_based(self):
         self.assertEqual(generator.profile_key("iso-8859_10-1998.ucm"), "iso_8859_10_1998")
