@@ -6,6 +6,7 @@ import csv
 import hashlib
 import json
 import re
+import time
 from pathlib import Path
 import urllib.error
 import urllib.request
@@ -14,6 +15,39 @@ from generate_catalogue import UCD_VERSION, UCD_URL, UCD_SHA256, category_defini
 
 ICU_COMMIT = "664a72ac0b2d9e2b7682781d339842fce6494fe3"
 MAPPINGS_BASE = f"https://raw.githubusercontent.com/unicode-org/icu/{ICU_COMMIT}/icu4c/source/data/mappings/"
+
+
+def request_bytes(url: str) -> bytes:
+    """Fetch a pinned source, falling back to jsDelivr when GitHub rate-limits raw URLs."""
+    candidates = [url]
+    raw_prefix = "https://raw.githubusercontent.com/"
+    if url.startswith(raw_prefix):
+        parts = url[len(raw_prefix):].split("/", 3)
+        if len(parts) == 4:
+            owner, repository, commit, path = parts
+            candidates.append(f"https://cdn.jsdelivr.net/gh/{owner}/{repository}@{commit}/{path}")
+    last_error = None
+    for candidate in candidates:
+        for attempt in range(3):
+            request = urllib.request.Request(candidate, headers={"User-Agent": "ASCII_Reencoded/1.0"})
+            try:
+                with urllib.request.urlopen(request, timeout=90) as response:
+                    return response.read()
+            except urllib.error.HTTPError as exc:
+                last_error = exc
+                if candidate == url and exc.code in (403, 429) and len(candidates) > 1:
+                    break
+                if exc.code not in (429, 500, 502, 503, 504) or attempt == 2:
+                    raise
+                retry_after = exc.headers.get("Retry-After") if exc.headers else None
+                try:
+                    delay = min(float(retry_after), 30.0) if retry_after else float(2 ** attempt)
+                except ValueError:
+                    delay = float(2 ** attempt)
+                time.sleep(delay)
+    if last_error:
+        raise last_error
+    raise RuntimeError(f"No source URL candidates for {url}")
 UCM_LIST_URL = MAPPINGS_BASE + "ucmebcdic.mk"
 UCM_PATTERN = re.compile(r"ibm-[0-9]+_[A-Z0-9-]+\.ucm")
 CHARMAP_PATTERN = re.compile(r"^<U([0-9A-Fa-f]{1,6})>\s+((?:\\x[0-9A-Fa-f]{2})+)\s+\|([0-4])\s*$")
@@ -171,10 +205,8 @@ def download_sources(source_dir: Path, file_names: list[str]) -> tuple[list[str]
         if destination.exists():
             continue
         url = MAPPINGS_BASE + file_name
-        request = urllib.request.Request(url, headers={"User-Agent": "ASCII_Reencoded/1.0"})
         try:
-            with urllib.request.urlopen(request, timeout=60) as response:
-                destination.write_bytes(response.read())
+            destination.write_bytes(request_bytes(url))
         except urllib.error.HTTPError as exc:
             if exc.code != 404:
                 raise
