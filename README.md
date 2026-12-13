@@ -99,9 +99,9 @@ Run **Generate IANA charset registry** to retrieve the current official IANA Cha
 The generated non-EBCDIC and EBCDIC JSON profiles share a common mapping-field contract. Use `icu_single_byte_codec.py` to encode/decode either family without depending on the host Python codec registry:
 
 ```sh
-python icu_single_byte_codec.py decode data/icu-single-byte/profile_windows_1252_2000.json "41 80"
-python icu_single_byte_codec.py encode data/icu-single-byte/profile_windows_1252_2000.json "A€"
-python icu_single_byte_codec.py encode data/icu-single-byte/profile_windows_1252_2000.json "Ω" --allow-fallback
+python icu_single_byte_codec.py decode data/icu-single-byte/profile_ibm_1252_p100_2000.json "41 80"
+python icu_single_byte_codec.py encode data/icu-single-byte/profile_ibm_1252_p100_2000.json "A€"
+python icu_single_byte_codec.py encode data/icu-single-byte/profile_ibm_1252_p100_2000.json "Ω" --allow-fallback
 ```
 
 Decoding is strict by default, with explicit replacement mode for undefined bytes. UCM private-use fallback mappings remain available by default; other fallback mappings require `--allow-fallback`. The existing `ebcdic_single_byte_codec.py` command remains as a backward-compatible EBCDIC-specific entry point.
