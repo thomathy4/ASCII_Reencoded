@@ -112,8 +112,9 @@ def parse_ucm(path: Path) -> dict:
         if flag in (0, 3):
             if decode[byte] is not None and decode[byte] != cp:
                 raise ValueError(f"{path.name}: conflicting decoder mappings for byte 0x{byte:02X}")
-            decode[byte] = cp
-            decode_flags[byte] = flag
+            if decode[byte] is None or (decode_flags[byte] == 3 and flag == 0):
+                decode[byte] = cp
+                decode_flags[byte] = flag
         if flag in (0, 4):
             if cp in encode:
                 counts["duplicate_encode"] += 1
@@ -162,6 +163,13 @@ def generate(source_dir: Path, ucd_path: Path, output_dir: Path, file_names: lis
         ccsid = int(match.group(1)) if match else None
         profile_key = f"{ccsid:04d}" if ccsid is not None else re.sub(r"[^A-Za-z0-9]+", "_", parsed["code_set_name"]).strip("_")
         ucm_digest = hashlib.sha256(source.read_bytes()).hexdigest()
+        encoder_by_byte = {}
+        for cp, byte in parsed["encode"].items():
+            encoder_by_byte.setdefault(byte, []).append((cp, parsed["encode_flags"][cp]))
+        for cp, byte in parsed["fallback"].items():
+            encoder_by_byte.setdefault(byte, []).append((cp, 1))
+        for cp, byte in parsed["always_fallback"].items():
+            encoder_by_byte.setdefault(byte, []).append((cp, 1))
         csv_path = output_dir / f"ccsid_{profile_key}.csv"
         json_path = output_dir / f"ccsid_{profile_key}.json"
         with csv_path.open("w", encoding="utf-8", newline="") as handle:
@@ -171,14 +179,18 @@ def generate(source_dir: Path, ucd_path: Path, output_dir: Path, file_names: lis
                 if cp is None:
                     character = f"[UNMAPPED BYTE 0x{byte:02X}]"
                     ascii_token = "N/A"
-                    detail = f"ICU profile={parsed['code_set_name']}; CCSID={ccsid if ccsid is not None else 'not assigned'}; source byte=0x{byte:02X}; no decoder mapping."
+                    extra = encoder_by_byte.get(byte, [])
+                    extra_text = "; encoder-only mapping(s): " + ", ".join(f"U+{cp:04X} flag={flag}" for cp, flag in extra) if extra else ""
+                    detail = f"ICU profile={parsed['code_set_name']}; CCSID={ccsid if ccsid is not None else 'not assigned'}; source byte=0x{byte:02X}; no decoder mapping{extra_text}."
                 else:
                     name, category = records.get(cp, ("", "Cn"))
                     character, _ = category_definition(cp, name, category)
                     ascii_token = token(cp)
                     flag = parsed["decode_flags"][byte]
                     mapping_type = "roundtrip" if flag == 0 else "reverse-fallback"
-                    detail = f"ICU profile={parsed['code_set_name']}; CCSID={ccsid if ccsid is not None else 'not assigned'}; source byte=0x{byte:02X}; mapping={mapping_type}; Unicode=U+{cp:04X}."
+                    extra = [item for item in encoder_by_byte.get(byte, []) if item[0] != cp]
+                    extra_text = "; additional encoder mapping(s): " + ", ".join(f"U+{extra_cp:04X} flag={flag}" for extra_cp, flag in extra) if extra else ""
+                    detail = f"ICU profile={parsed['code_set_name']}; CCSID={ccsid if ccsid is not None else 'not assigned'}; source byte=0x{byte:02X}; mapping={mapping_type}; Unicode=U+{cp:04X}{extra_text}."
                 writer.writerow([character, ascii_token, detail.encode("ascii", "backslashreplace").decode("ascii")])
         profile_json = {
             "profile": parsed["code_set_name"],
@@ -186,6 +198,7 @@ def generate(source_dir: Path, ucd_path: Path, output_dir: Path, file_names: lis
             "description": IBM_DESCRIPTIONS.get(ccsid, "ICU EBCDIC single-byte profile"),
             "icu_commit": ICU_COMMIT,
             "source_file": file_name,
+            "source_url": MAPPINGS_BASE + file_name,
             "source_sha256": ucm_digest,
             "byte_to_unicode": parsed["decode"],
             "byte_mapping_flags": parsed["decode_flags"],
@@ -202,6 +215,7 @@ def generate(source_dir: Path, ucd_path: Path, output_dir: Path, file_names: lis
             "ccsid": ccsid,
             "description": profile_json["description"],
             "source_file": file_name,
+            "source_url": MAPPINGS_BASE + file_name,
             "source_sha256": ucm_digest,
             "csv_file": csv_path.name,
             "codec_file": json_path.name,
@@ -210,11 +224,14 @@ def generate(source_dir: Path, ucd_path: Path, output_dir: Path, file_names: lis
             "counts": parsed["counts"],
             "aliases": parsed["aliases"],
         }
+    ucm_list_path = source_dir / "ucmebcdic.mk"
+    ucm_list_digest = hashlib.sha256(ucm_list_path.read_bytes()).hexdigest() if ucm_list_path.exists() else None
     manifest = {
         "project": "ASCII_Reencoded",
         "dataset": "ICU EBCDIC single-byte mapping profiles",
         "icu_commit": ICU_COMMIT,
         "ucm_list_url": UCM_LIST_URL,
+        "ucm_list_sha256": ucm_list_digest,
         "unicode_version_for_character_display": UCD_VERSION,
         "unicode_data_sha256": ucd_digest,
         "columns": HEADER,
