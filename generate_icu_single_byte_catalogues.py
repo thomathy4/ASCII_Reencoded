@@ -93,7 +93,16 @@ def generate(source_dir: Path, ucd_path: Path, output_dir: Path, file_names: lis
         if not source.is_file():
             missing.append({"file": file_name, "source_url": MAPPINGS_BASE + file_name, "status": "not present in downloaded pinned source set"})
             continue
-        parsed = parse_ucm(source, required_family=None)
+        try:
+            parsed = parse_ucm(source, required_family=None)
+        except ValueError as exc:
+            if "non-single-byte mapping encountered in SBCS profile" not in str(exc):
+                raise
+            skipped.append({
+                "file": file_name,
+                "reason": "contains multi-byte mapping entries despite mb_cur_max=1; not a 256-position single-byte profile",
+            })
+            continue
         if not parsed["eligible"]:
             skipped.append({"file": file_name, "reason": f"not single-byte (mb_cur_max={parsed['mb_cur_max']})"})
             continue
