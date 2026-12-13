@@ -47,7 +47,9 @@ Extend ASCII_Reencoded from a Unicode code-point catalogue to a reproducible inv
 - [x] Use strict encoding, strict decoding, and explicit replacement decoding for undefined byte positions.
 - [x] Choose the first pointer as the canonical encoder mapping when decoder indexes contain duplicates.
 - [x] Implement the WHATWG EUC-KR two-byte pointer algorithm, including ASCII trail reprocessing and malformed/incomplete sequence handling.
-- [ ] Implement Big5, Shift_JIS, GBK/GB18030, EUC-JP, and ISO-2022-JP as separate, tested profiles.
+- [x] Implement WHATWG Big5 including its four explicit two-scalar decoder mappings.
+- [x] Implement WHATWG Shift_JIS including single-byte exceptions, EUDC private-use mappings, and compatibility encoder rules.
+- [ ] Implement GBK/GB18030, EUC-JP, and ISO-2022-JP as separate, tested profiles.
 - Test duplicate decode mappings, undefined byte positions, replacement/error policies, and round-trip behavior separately.
 - Do not silently use the host Python codec registry as the normative source.
 
