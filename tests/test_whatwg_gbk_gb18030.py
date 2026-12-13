@@ -20,7 +20,7 @@ class WhatwgGbkGb18030CodecTests(unittest.TestCase):
     def test_ascii_and_euro_single_byte_mapping(self):
         self.assertEqual(decode_gb18030(b"A\x80", self.indexes), "A\u20AC")
         self.assertEqual(encode_gbk("A\u20AC", self.indexes), b"A\x80")
-        self.assertEqual(encode_gb18030("A\u20AC", self.indexes), b"A\x80")
+        self.assertEqual(encode_gb18030("A\u20AC", self.indexes), bytes.fromhex("41 A2 E3"))
 
     def test_two_byte_pointer_mapping(self):
         self.assertEqual(decode_gb18030(bytes([0x81, 0x40]), self.indexes), "\u4E00")
