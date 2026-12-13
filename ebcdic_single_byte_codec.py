@@ -25,12 +25,15 @@ def decode_bytes(data: bytes, profile: dict, errors: str = "strict") -> str:
 def encode_text(text: str, profile: dict, allow_fallback: bool = False) -> bytes:
     mapping = {int(cp, 16): byte for cp, byte in profile["unicode_to_byte"].items()}
     fallback = {int(cp, 16): byte for cp, byte in profile.get("fallback_unicode_to_byte", {}).items()}
+    always_fallback = {int(cp, 16): byte for cp, byte in profile.get("always_fallback_unicode_to_byte", {}).items()}
     output = bytearray()
     for offset, character in enumerate(text):
         cp = ord(character)
         if 0xD800 <= cp <= 0xDFFF:
             raise UnicodeEncodeError(profile["profile"], text, offset, offset + 1, "surrogate is not a Unicode scalar value")
         byte = mapping.get(cp)
+        if byte is None:
+            byte = always_fallback.get(cp)
         if byte is None and allow_fallback:
             byte = fallback.get(cp)
         if byte is None:
