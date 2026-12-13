@@ -94,6 +94,18 @@ The `whatwg_big5_shift_jis_codec.py` module adds byte-level Big5 and Shift_JIS e
 
 Run **Generate IANA charset registry** to retrieve the current official IANA Character Sets CSV and produce a provenance manifest with its SHA-256, retrieval timestamp, record count, and source URL. The inventory preserves registered names, MIBenum values, sources, references, aliases and notes. It is registry metadata only: an IANA registration or alias is not evidence that a codec is implemented or that a mapping table exists. The artifact is generated on demand and is retained for 90 days.
 
+## Generic ICU single-byte codec
+
+The generated non-EBCDIC and EBCDIC JSON profiles share a common mapping-field contract. Use `icu_single_byte_codec.py` to encode/decode either family without depending on the host Python codec registry:
+
+```sh
+python icu_single_byte_codec.py decode data/icu-single-byte/profile_ibm_1252_p100_2000.json "41 80"
+python icu_single_byte_codec.py encode data/icu-single-byte/profile_ibm_1252_p100_2000.json "A€"
+python icu_single_byte_codec.py encode data/icu-single-byte/profile_ibm_1252_p100_2000.json "Ω" --allow-fallback
+```
+
+Decoding is strict by default, with explicit replacement mode for undefined bytes. UCM private-use fallback mappings remain available by default; other fallback mappings require `--allow-fallback`. The existing `ebcdic_single_byte_codec.py` command remains as a backward-compatible EBCDIC-specific entry point.
+
 ## ICU non-EBCDIC single-byte profiles
 
 Run **Generate ICU non-EBCDIC single-byte catalogues** to inventory every `.ucm` mapping file in the pinned ICU mappings tree, select profiles whose headers declare `mb_cur_max=1`, verify that every mapping entry is exactly one byte, and exclude EBCDIC profiles (catalogued separately). Profiles with contradictory multi-byte mapping entries are recorded as skipped. Each eligible profile receives a 256-position three-column CSV and a JSON mapping record with independent decoder/encoder mappings, UCM flags, aliases, source filename, source URL, SHA-256 and pinned ICU commit. Profile keys derive from source filenames, so different revisions of a converter remain distinct. Multibyte profiles are recorded as skipped; missing pinned source files are recorded rather than silently substituted. This is an ICU mapping-directory subset, not a claim to cover every historical or registered encoding.
