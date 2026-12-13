@@ -39,6 +39,8 @@ def parse_ucd(path: Path) -> dict[int, tuple[str, str]]:
     for line in path.read_text(encoding="utf-8").splitlines():
         fields = line.split(";")
         cp, name, category = int(fields[0], 16), fields[1], fields[2]
+        if name == "<control>" and len(fields) > 10 and fields[10]:
+            name = f"<control> ({fields[10]})"
         if name.endswith(", First>"):
             pending = (cp, name, category)
             continue
