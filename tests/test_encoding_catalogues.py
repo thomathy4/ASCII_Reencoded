@@ -45,6 +45,7 @@ class EncodingCatalogueTests(unittest.TestCase):
         self.assertIn("UTF-16", metadata["encoding_schemes"])
         self.assertIn("UTF-32", metadata["encoding_schemes"])
         self.assertEqual(metadata["encoding_schemes"]["UTF-8"]["bom_prefix"], "EF BB BF (optional signature; not part of UTF-8 encoding form)")
+        self.assertEqual(metadata["token_grammar"], r"\\uXXXX (BMP); \\UXXXXXXXX (supplementary)")
 
     def test_whatwg_index_tables_preserve_null_pointers_and_duplicates(self):
         with tempfile.TemporaryDirectory() as temp:
