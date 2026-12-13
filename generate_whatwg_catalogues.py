@@ -95,7 +95,7 @@ def generate(index_path: Path, ucd_path: Path, output_dir: Path) -> dict:
         "unicode_version_for_character_names": UCD_VERSION,
         "unicode_data_sha256": ucd_digest,
         "columns": HEADER,
-        "token_grammar": r"\\uXXXX (BMP); \\UXXXXXXXX (supplementary)",
+        "token_grammar": r"\uXXXX (BMP); \UXXXXXXXX (supplementary)",
         "indexes": inventory,
         "license": "WHATWG Encoding Standard repository: CC BY 4.0 for the work; source attribution is required."
     }
