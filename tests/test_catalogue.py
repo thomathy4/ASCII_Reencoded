@@ -22,18 +22,18 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("UNASSIGNED", category_definition(0x378, "", "Cn")[0])
 
     def test_three_column_header_and_full_domain(self):
-        # Minimal synthetic UnicodeData input; generator still emits the full code-point domain.
-        sample = "0041;LATIN CAPITAL LETTER A;Lu;0;L;;;;;N;;;;0061;\n"
+        control = "0000;<control>;Cc;0;BN;;;;;N;NULL;;;;\n"
+        letter = "0041;LATIN CAPITAL LETTER A;Lu;0;L;;;;;N;;;;0061;\n"
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             source, output = root / "UnicodeData.txt", root / "catalogue.csv"
-            source.write_text(sample, encoding="ascii")
+            source.write_text(control + letter, encoding="ascii")
             manifest = generate(source, output, version="test")
             with output.open(encoding="utf-8", newline="") as handle:
                 reader = csv.reader(handle)
                 self.assertEqual(next(reader), ["Character", "ASCII Re-encoding", "Definition"])
                 first = next(reader)
-                self.assertEqual(first, ["[CONTROL U+0000]", r"\u0000", "Unassigned code point in the pinned Unicode Character Database version."])
+                self.assertEqual(first, ["[CONTROL U+0000]", r"\u0000", "Unicode control character; name: <control>."])
             self.assertEqual(manifest["data_rows"], 1_114_112)
             self.assertEqual(manifest["columns"], ["Character", "ASCII Re-encoding", "Definition"])
             self.assertTrue(output.with_suffix(".csv.manifest.json").exists())
