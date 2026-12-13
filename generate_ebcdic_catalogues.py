@@ -7,6 +7,7 @@ import hashlib
 import json
 import re
 from pathlib import Path
+import urllib.error
 import urllib.request
 
 from generate_catalogue import UCD_VERSION, UCD_URL, UCD_SHA256, category_definition, parse_ucd, token
@@ -145,7 +146,52 @@ def parse_ucm(path: Path) -> dict:
         "counts": counts,
     }
 
-def generate(source_dir: Path, ucd_path: Path, output_dir: Path, file_names: list[str]) -> dict:
+def partition_sources(source_dir: Path, file_names: list[str]) -> tuple[list[str], list[dict]]:
+    """Separate available pinned source files from names absent at that commit."""
+    available = []
+    missing = []
+    for file_name in sorted(set(file_names)):
+        if (source_dir / file_name).is_file():
+            available.append(file_name)
+        else:
+            missing.append({
+                "file": file_name,
+                "source_url": MAPPINGS_BASE + file_name,
+                "status": "not present in the pinned ICU source tree",
+            })
+    return available, missing
+
+
+def download_sources(source_dir: Path, file_names: list[str]) -> tuple[list[str], list[dict]]:
+    """Download available pinned UCM files; record HTTP 404s instead of aborting."""
+    source_dir.mkdir(parents=True, exist_ok=True)
+    missing = []
+    for file_name in sorted(set(file_names)):
+        destination = source_dir / file_name
+        if destination.exists():
+            continue
+        url = MAPPINGS_BASE + file_name
+        request = urllib.request.Request(url, headers={"User-Agent": "ASCII_Reencoded/1.0"})
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                destination.write_bytes(response.read())
+        except urllib.error.HTTPError as exc:
+            if exc.code != 404:
+                raise
+            missing.append({
+                "file": file_name,
+                "source_url": url,
+                "http_status": exc.code,
+                "status": "not present in the pinned ICU source tree",
+            })
+    available, absent = partition_sources(source_dir, file_names)
+    by_name = {item["file"]: item for item in missing}
+    for item in absent:
+        by_name.setdefault(item["file"], item)
+    return available, list(by_name.values())
+
+
+def generate(source_dir: Path, ucd_path: Path, output_dir: Path, file_names: list[str], missing_sources: list[dict] | None = None) -> dict:
     ucd_digest = hashlib.sha256(ucd_path.read_bytes()).hexdigest()
     if ucd_digest != UCD_SHA256:
         raise ValueError("Unicode 18.0.0 UnicodeData.txt checksum mismatch")
@@ -245,6 +291,7 @@ def generate(source_dir: Path, ucd_path: Path, output_dir: Path, file_names: lis
         },
         "profiles": profiles,
         "skipped": skipped,
+        "missing_sources": missing_sources or [],
     }
     (output_dir / "ebcdic-profiles.manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="ascii")
     return manifest
@@ -264,15 +311,13 @@ def main() -> int:
             urllib.request.urlretrieve(UCD_URL, args.ucd)
         file_names = sorted(set(UCM_PATTERN.findall(ucm_list.read_text(encoding="ascii"))))
         file_names.extend(["ibm-37_P100-1995.ucm", "ibm-1047_P100-1995.ucm"])
-        for file_name in sorted(set(file_names)):
-            destination = args.source_dir / file_name
-            if not destination.exists():
-                urllib.request.urlretrieve(MAPPINGS_BASE + file_name, destination)
+        file_names, missing_sources = download_sources(args.source_dir, file_names)
     else:
         ucm_list = args.source_dir / "ucmebcdic.mk"
         file_names = sorted(set(UCM_PATTERN.findall(ucm_list.read_text(encoding="ascii"))))
         file_names.extend(["ibm-37_P100-1995.ucm", "ibm-1047_P100-1995.ucm"])
-    manifest = generate(args.source_dir, args.ucd, args.output_dir, file_names)
+        file_names, missing_sources = partition_sources(args.source_dir, file_names)
+    manifest = generate(args.source_dir, args.ucd, args.output_dir, file_names, missing_sources)
     print(json.dumps(manifest, indent=2, sort_keys=True))
     return 0
 
