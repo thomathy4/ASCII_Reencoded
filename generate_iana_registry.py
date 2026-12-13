@@ -15,7 +15,11 @@ IANA_PAGE_URL = "https://www.iana.org/assignments/character-sets"
 IANA_LAST_UPDATED = "2026-10-02"
 COLUMNS = ["Preferred MIME Name", "Name", "MIBenum", "Source", "Reference", "Aliases", "Note"]
 ASCII_LABELS = {"us-ascii", "ascii", "csascii", "ansi_x3.4-1968", "iso646-us"}
-WHATWG_LABEL_ALIASES = {"iso-8859-1": "windows-1252", "iso_8859-1:1987": "windows-1252", "latin1": "windows-1252", "l1": "windows-1252"}
+WHATWG_LABEL_ALIASES = {
+    "iso-8859-1": "windows-1252", "iso_8859-1:1987": "windows-1252", "latin1": "windows-1252", "l1": "windows-1252",
+    "iso-8859-9": "windows-1254", "iso_8859-9:1989": "windows-1254", "latin5": "windows-1254", "l5": "windows-1254",
+    "iso-8859-11": "windows-874", "iso_8859-11:2001": "windows-874", "tis-620": "windows-874"
+}
 WHATWG_LABELS = {
     "windows-1252",
     "windows-874", "windows-1250", "windows-1251", "windows-1253",
