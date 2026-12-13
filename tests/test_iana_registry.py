@@ -39,6 +39,24 @@ class IanaRegistryTests(unittest.TestCase):
         self.assertIn("EBCDIC", status)
         self.assertEqual(profile, "CCSID 37")
 
+    def test_zero_padded_euro_ebcdic_ccsid_alias(self):
+        status, profile = classify_row({
+            "Preferred MIME Name": "",
+            "Name": "IBM01140",
+            "Aliases": "CP01140\\ncsIBM01140\\nebcdic-us-37+euro"
+        })
+        self.assertIn("EBCDIC", status)
+        self.assertEqual(profile, "CCSID 1140")
+
+    def test_iso_8859_9_alias_maps_to_windows_1254(self):
+        status, profile = classify_row({
+            "Preferred MIME Name": "ISO-8859-9",
+            "Name": "ISO_8859-9:1989",
+            "Aliases": "latin5\\nl5"
+        })
+        self.assertIn("windows-1254", status)
+        self.assertEqual(profile, "windows-1254")
+
     def test_registry_only_is_not_claimed_as_mapped(self):
         status, profile = classify_row({
             "Preferred MIME Name": "X-PRIVATE-EXAMPLE",
