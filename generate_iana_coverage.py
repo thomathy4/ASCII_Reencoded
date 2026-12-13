@@ -52,7 +52,7 @@ def profile_aliases(ccsid: int) -> set[str]:
         values.update({"ibm-thai", "csibmthai"})
     return {normalize(value) for value in values}
 
-def classify_row(row: dict[str, str], ebcdic_profiles: dict | None = None) -> tuple[str, str]:
+def classify_row(row: dict[str, str], ebcdic_profiles: dict | None = None, icu_profiles: dict | None = None) -> tuple[str, str]:
     names = [row.get("Preferred MIME Name", ""), row.get("Name", "")]
     names.extend(row.get("Aliases", "").splitlines())
     normalized = {normalize(name.strip()) for name in names if name.strip()}
@@ -69,22 +69,36 @@ def classify_row(row: dict[str, str], ebcdic_profiles: dict | None = None) -> tu
         ccsid = profile.get("ccsid")
         if ccsid is not None and normalized.intersection(profile_aliases(int(ccsid))):
             return "ICU EBCDIC single-byte profile present", profile.get("profile", f"CCSID {ccsid}")
+    non_ebcdic_matches = []
+    for profile in (icu_profiles or {}).values():
+        labels = [profile.get("profile", "")]
+        labels.extend(profile.get("aliases", []))
+        if normalized.intersection({normalize(label) for label in labels if label}):
+            non_ebcdic_matches.append(profile.get("profile", "unnamed ICU profile"))
+    non_ebcdic_matches = sorted(set(non_ebcdic_matches))
+    if len(non_ebcdic_matches) == 1:
+        return "ICU non-EBCDIC single-byte profile present", non_ebcdic_matches[0]
+    if len(non_ebcdic_matches) > 1:
+        return "multiple ICU non-EBCDIC single-byte profiles match", "; ".join(non_ebcdic_matches)
     for ccsid in EBCDIC_CCSIDS:
         if normalized.intersection(profile_aliases(ccsid)):
             return "IBM EBCDIC candidate; exact mapping not included", f"CCSID {ccsid}"
     return "registry entry only; mapping not yet implemented", ""
 
-def generate(registry_path: Path, output_dir: Path, ebcdic_manifest_path: Path | None = None) -> dict:
+def generate(registry_path: Path, output_dir: Path, ebcdic_manifest_path: Path | None = None, icu_manifest_path: Path | None = None) -> dict:
     profiles = {}
     if ebcdic_manifest_path and ebcdic_manifest_path.exists():
         profiles = json.loads(ebcdic_manifest_path.read_text(encoding="utf-8")).get("profiles", {})
+    icu_profiles = {}
+    if icu_manifest_path and icu_manifest_path.exists():
+        icu_profiles = json.loads(icu_manifest_path.read_text(encoding="utf-8")).get("profiles", {})
     rows = []
     with registry_path.open("r", encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
         if reader.fieldnames != REGISTRY_COLUMNS:
             raise ValueError(f"IANA registry columns changed: {reader.fieldnames!r}")
         for row in reader:
-            status, profile = classify_row(row, profiles)
+            status, profile = classify_row(row, profiles, icu_profiles)
             rows.append({
                 "Preferred MIME Name": row.get("Preferred MIME Name", ""),
                 "Name": row.get("Name", ""),
@@ -106,6 +120,9 @@ def generate(registry_path: Path, output_dir: Path, ebcdic_manifest_path: Path |
         "registry_file": registry_path.name,
         "registry_sha256": hashlib.sha256(registry_path.read_bytes()).hexdigest(),
         "ebcdic_manifest": str(ebcdic_manifest_path) if ebcdic_manifest_path else None,
+        "ebcdic_manifest_sha256": hashlib.sha256(ebcdic_manifest_path.read_bytes()).hexdigest() if ebcdic_manifest_path and ebcdic_manifest_path.exists() else None,
+        "icu_single_byte_manifest": str(icu_manifest_path) if icu_manifest_path else None,
+        "icu_single_byte_manifest_sha256": hashlib.sha256(icu_manifest_path.read_bytes()).hexdigest() if icu_manifest_path and icu_manifest_path.exists() else None,
         "output_file": output.name,
         "output_columns": OUTPUT_COLUMNS,
         "record_count": len(rows),
@@ -119,9 +136,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--registry", type=Path, default=Path("data/iana/iana-character-sets.csv"))
     parser.add_argument("--ebcdic-manifest", type=Path, default=Path("data/ebcdic/ebcdic-profiles.manifest.json"))
+    parser.add_argument("--icu-manifest", type=Path, default=Path("data/icu-single-byte/icu-single-byte-profiles.manifest.json"))
     parser.add_argument("--output-dir", type=Path, default=Path("data/iana"))
     args = parser.parse_args()
-    manifest = generate(args.registry, args.output_dir, args.ebcdic_manifest)
+    manifest = generate(args.registry, args.output_dir, args.ebcdic_manifest, args.icu_manifest)
     print(json.dumps(manifest, indent=2, sort_keys=True))
     return 0
 

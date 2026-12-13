@@ -33,6 +33,32 @@ class IanaCoverageTests(unittest.TestCase):
         self.assertEqual(status, "ICU EBCDIC single-byte profile present")
         self.assertEqual(profile, "ibm-1140_P100-1997")
 
+    def test_icu_non_ebcdic_profile_alias_is_recognized(self):
+        profiles = {
+            "ibm_1006_p100_1995": {
+                "profile": "ibm-1006_P100-1995",
+                "aliases": ["cp1006"],
+            }
+        }
+        status, profile = classify_row(
+            {"Preferred MIME Name": "CP1006", "Name": "CP1006", "Aliases": "csIBM1006"},
+            icu_profiles=profiles,
+        )
+        self.assertEqual(status, "ICU non-EBCDIC single-byte profile present")
+        self.assertEqual(profile, "ibm-1006_P100-1995")
+
+    def test_ambiguous_icu_profile_aliases_are_reported_as_multiple(self):
+        profiles = {
+            "revision_a": {"profile": "ibm-1252_A", "aliases": ["vendor-code-page"]},
+            "revision_b": {"profile": "ibm-1252_B", "aliases": ["vendor-code-page"]},
+        }
+        status, profile = classify_row(
+            {"Preferred MIME Name": "vendor-code-page", "Name": "vendor-code-page", "Aliases": ""},
+            icu_profiles=profiles,
+        )
+        self.assertEqual(status, "multiple ICU non-EBCDIC single-byte profiles match")
+        self.assertEqual(profile, "ibm-1252_A; ibm-1252_B")
+
     def test_unimplemented_registry_entry_is_not_misrepresented(self):
         status, profile = classify_row({"Preferred MIME Name":"X-PRIVATE","Name":"X-PRIVATE","Aliases":""})
         self.assertEqual(status, "registry entry only; mapping not yet implemented")
