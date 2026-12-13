@@ -73,3 +73,11 @@ The executable single-byte codec uses the same pinned index values:
 - The supported profile names are the WHATWG single-byte index names, not all IANA charset labels.
 
 Multibyte index pointers remain logical indexes until their encoding-specific byte algorithm is implemented. No pointer is falsely described as a literal byte sequence. The WHATWG Encoding Standard's canonical labels and algorithms are a browser-oriented legacy compatibility subset, not a complete historical encoding registry.
+
+## 11. WHATWG EUC-KR codec
+
+The EUC-KR profile uses the pinned WHATWG `euc-kr` decoder index of 23,940 pointers. ASCII bytes 0x00..0x7F map identically. A lead byte is 0x81..0xFE; a trail byte is 0x41..0xFE. For a valid pair, the pointer is:
+
+`(lead - 0x81) * 190 + (trail - 0x41)`
+
+The decoder preserves an ASCII trail byte for reprocessing when the lead/trail pair is invalid or unmapped, so the ASCII byte is not swallowed by the error. Strict mode raises UnicodeDecodeError; replacement mode emits U+FFFD. An incomplete final lead byte is an error. The encoder uses the first pointer for duplicate mappings, converts the pointer to its lead/trail pair, and rejects unrepresentable characters and surrogate values.

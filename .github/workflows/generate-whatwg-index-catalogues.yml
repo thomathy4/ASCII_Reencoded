@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'generate_whatwg_catalogues.py'
+      - 'whatwg_single_byte_codec.py'
+      - 'whatwg_multibyte_codec.py'
       - 'generate_catalogue.py'
       - '.github/workflows/generate-whatwg-index-catalogues.yml'
 permissions:
@@ -39,6 +41,14 @@ jobs:
                       count += 1
               assert count == item["rows"], (name, count, item["rows"])
               print(f"PASS {name}: {count:,} rows")
+          from whatwg_single_byte_codec import decode_bytes as decode_single, encode_text as encode_single
+          from whatwg_multibyte_codec import decode_euc_kr, encode_euc_kr
+          indexes = json.loads(Path("data/source/whatwg-indexes.json").read_text(encoding="utf-8"))
+          assert decode_single(bytes.fromhex("80"), "windows-1252", indexes) == "\u20AC"
+          assert encode_single("\u20AC", "windows-1252", indexes) == bytes.fromhex("80")
+          assert decode_euc_kr(bytes.fromhex("B0 A1"), indexes) == "\uAC00"
+          assert encode_euc_kr("\uAC00", indexes) == bytes.fromhex("B0 A1")
+          print("PASS real pinned WHATWG indexes: windows-1252 EURO SIGN and EUC-KR HANGUL SYLLABLE GA")
           PY
       - name: Upload WHATWG index catalogues
         uses: actions/upload-artifact@v4
