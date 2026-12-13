@@ -103,3 +103,4 @@ Extend ASCII_Reencoded from a Unicode code-point catalogue to a reproducible inv
 - [x] Keep each 256-byte profile as a separate three-column CSV plus a JSON mapping record; use filename-derived keys so profile revisions do not collide.
 - [x] Verify the generated profile count and artifact against the pinned ICU tree in GitHub Actions; the main-branch run generated and validated 81 eligible profiles.
 - [x] Reject and record as skipped any nominal SBCS UCM profile containing multi-byte mapping entries (observed in the GSM 03.38 source); never flatten those sequences into a byte-position table.
+- [x] Add a generic executable ICU single-byte encoder/decoder for generated JSON profiles; retain the existing EBCDIC command-line entry point as a compatibility wrapper.
