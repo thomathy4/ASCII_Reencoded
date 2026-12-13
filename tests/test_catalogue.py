@@ -6,9 +6,18 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from generate_catalogue import category_definition, generate, token
+from generate_ascii_1963 import rows as ascii_1963_rows
 
 
 class CatalogueTests(unittest.TestCase):
+    def test_historical_ascii_1963_has_128_positions(self):
+        entries = list(ascii_1963_rows())
+        self.assertEqual(len(entries), 128)
+        self.assertEqual(entries[0][1], r"\x00")
+        self.assertEqual(entries[-1][1], r"\x7F")
+        self.assertTrue(all(len(row) == 3 for row in entries))
+        self.assertTrue(all(row[1].isascii() and row[2].isascii() for row in entries))
+
     def test_token_shapes(self):
         self.assertEqual(token(0x41), r"\u0041")
         self.assertEqual(token(0x1F600), r"\U0001F600")
