@@ -2,33 +2,33 @@
 
 ## 1. Objective
 
-Represent each Unicode code point as an unambiguous ASCII-only token and provide an exact inverse. The mapping is code-point preserving, not a transliteration system.
+Represent every Unicode code point as an unambiguous ASCII-only token and provide an exact inverse. Preserve the original X3.4-1963 ASCII code-position repertoire as a separate historical profile. Neither profile transliterates or normalizes.
 
-## 2. Canonical token grammar
+## 2. Unicode canonical token grammar
 
-- BMP range U+0000..U+FFFF: `\\u` followed by exactly four uppercase hexadecimal digits.
-- Supplementary range U+10000..U+10FFFF: `\\U` followed by exactly eight uppercase hexadecimal digits.
+- BMP range U+0000..U+FFFF: \`\\u\` followed by exactly four uppercase hexadecimal digits.
+- Supplementary range U+10000..U+10FFFF: \`\\U\` followed by exactly eight uppercase hexadecimal digits.
 - Tokens are adjacent with no delimiter. Their distinct prefixes and fixed widths make concatenated streams uniquely decodable.
-- Every input code point is escaped, including printable ASCII. Thus `A` is `\\u0041`, space is `\\u0020`, and line feed is `\\u000A`.
-- The resulting stream contains only ASCII characters. The literal backslash is represented by its own code point token (`\\u005C`), so it cannot be confused with a token boundary.
+- Every input code point is escaped, including printable ASCII. Thus \`A\` is \`\\u0041\`, space is \`\\u0020\`, and line feed is \`\\u000A\`.
+- The resulting stream contains only ASCII characters. A literal backslash is represented by its own code-point token (\`\\u005C\`).
 
 ## 3. Reversibility
 
 For every Unicode scalar-value string s, decode(encode(s)) equals s exactly as a sequence of code points. No Unicode normalization is performed. Canonically equivalent but differently normalized strings remain different inputs and produce different streams.
 
-A lone surrogate is not a Unicode scalar value and cannot be represented as a normal Unicode text character. The text API rejects lone surrogates. The catalogue nevertheless includes the 2,048 surrogate code-point positions as explicitly labeled abstract positions. Valid UTF-16 surrogate pairs supplied as two code units are outside Python's ordinary scalar-string model; callers should decode UTF-16 bytes to a scalar string before using this API.
+A lone surrogate is not a Unicode scalar value and cannot be represented as a normal Unicode text character. The text API rejects lone surrogates. The catalogue nevertheless includes the 2,048 surrogate code-point positions as explicitly labeled abstract positions. Decode UTF-16 byte streams to scalar strings before using this API.
 
-## 4. Catalogue contract
+## 4. Unicode catalogue contract
 
 CSV header, exactly three columns:
 
-1. `Character`
-2. `ASCII Re-encoding`
-3. `Definition`
+1. \`Character\`
+2. \`ASCII Re-encoding\`
+3. \`Definition\`
 
-Exactly 1,114,112 data rows, in ascending code-point order, from U+0000 through U+10FFFF. Every field is ASCII-only. The Character field is a literal printable glyph only when the code point has a single safe printable representation; otherwise it is a bracketed identifier such as `[CONTROL U+0000]`, `[SURROGATE U+D800]`, `[UNASSIGNED U+0378]`, or `[NONCHARACTER U+FDD0]`. The ASCII Re-encoding field is always the canonical token. Definition is derived from the pinned UnicodeData record and explicit status classifications; no invented semantics are assigned to private-use or unassigned positions.
+Exactly 1,114,112 data rows, ascending from U+0000 through U+10FFFF. CSV is UTF-8 so the Character field can contain actual Unicode glyphs where printable. The ASCII Re-encoding field is always ASCII-only. The Definition field is ASCII-only and is derived from UnicodeData plus explicit status classifications. Non-graphic positions use bracketed labels such as \`[CONTROL U+0000]\`, \`[SURROGATE U+D800]\`, \`[UNASSIGNED U+0378]\`, or \`[NONCHARACTER U+FDD0]\`. No invented semantics are assigned to private-use or unassigned positions.
 
-CSV quoting follows RFC 4180. Definitions are sanitized to ASCII with backslash escapes for any non-ASCII text; current UnicodeData character names and general-category tags are normally ASCII already.
+CSV quoting follows RFC 4180. The UCD version and source SHA-256 are recorded in a sidecar manifest; the CSV itself remains exactly three columns.
 
 ## 5. Status classification
 
@@ -39,14 +39,18 @@ CSV quoting follows RFC 4180. Definitions are sanitized to ASCII with backslash 
 - control: general category Cc.
 - unassigned: no UnicodeData assignment and not in another explicit class.
 
-The generator expands UnicodeData First/Last ranges. The UCD version and source SHA-256 are recorded in a sidecar manifest; the three-column CSV itself remains exactly three columns.
+The generator expands UnicodeData First/Last ranges.
 
-## 6. ASCII baseline
+## 6. Original ASCII profile — X3.4-1963
 
-The baseline is the 7-bit ASCII repertoire, code positions 0x00..0x7F. ASCII control positions are included, not dropped. The catalogue generator uses the same three-column structure for the complete Unicode space; a separate ASCII-only catalogue can be produced by filtering U+0000..U+007F.
+The original issued ASCII standard was American Standard X3.4-1963, approved June 17, 1963. It is not identical to later X3.4-1967 / 1968 ASCII. Its code chart has uppercase Latin letters but no lowercase letters; positions in columns 6 and 7 are largely unassigned, and control names/positions differ from the later standard. The separate 1963 generator transcribes all 128 code positions and emits exactly three columns: Character, ASCII Re-encoding, Definition.
 
-Historical note: ASCII's development and standardization involved multiple revisions. This repository uses the stable 7-bit repertoire and does not claim that one historical draft is identical in every detail to later standardized ASCII. Historical comparisons must cite the specific edition and its code chart.
+For this profile, \`\\xNN\` represents the historical 7-bit code position NN as printable ASCII. This is a code-position escape, not a Unicode escape. The source chart and its limitations are documented in \`ASCII_HISTORY.md\`.
 
-## 7. Non-goals
+## 7. Later ASCII-compatible Unicode block
+
+The Unicode block U+0000..U+007F is the later, familiar 128-position ASCII-compatible repertoire. It is included in the complete Unicode catalogue using Unicode code-point tokens. It must not be mislabeled as a byte-for-byte historical transcription of X3.4-1963.
+
+## 8. Non-goals
 
 No glyph rendering guarantee, pronunciation, semantic equivalence, transliteration, compatibility normalization, or byte-level decoding of arbitrary legacy encodings is implied. UTF-8/16/32 are encoding forms; ISO-8859, Windows code pages, Mac encodings, and other legacy repertoires are separate standards and require separately versioned mapping tables.
