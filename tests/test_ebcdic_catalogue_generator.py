@@ -4,7 +4,7 @@ from pathlib import Path
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from generate_ebcdic_catalogues import parse_ucm
+from generate_ebcdic_catalogues import parse_ucm, partition_sources
 
 
 class EbcdicUcmParserTests(unittest.TestCase):
@@ -50,6 +50,17 @@ END CHARMAP
             parsed = parse_ucm(path)
         self.assertFalse(parsed["eligible"])
         self.assertEqual(parsed["mb_cur_max"], 2)
+
+
+    def test_missing_source_is_recorded_instead_of_assumed(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "available.ucm").write_text("present", encoding="ascii")
+            available, missing = partition_sources(root, ["available.ucm", "retired.ucm"])
+        self.assertEqual(available, ["available.ucm"])
+        self.assertEqual(len(missing), 1)
+        self.assertEqual(missing[0]["file"], "retired.ucm")
+        self.assertIn("not present", missing[0]["status"])
 
     def test_ascii_source_file(self):
         source = Path(__file__).resolve().parents[1] / "generate_ebcdic_catalogues.py"
