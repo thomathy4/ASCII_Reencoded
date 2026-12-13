@@ -89,3 +89,11 @@ The Big5 decoder uses the pinned `big5` index (19,782 pointers). Lead bytes are 
 ## 13. WHATWG Shift_JIS codec
 
 The Shift_JIS decoder uses the pinned `jis0208` index (11,280 pointers), plus the standard's single-byte mappings and EUDC private-use area. ASCII and byte 0x80 map directly; 0xA1..0xDF map to halfwidth katakana; lead bytes are 0x81..0x9F or 0xE0..0xFC. Two-byte pointers use 188 columns with the specified lead/trail offsets. Pointers 8836..10715 map algorithmically to U+E000 onward (EUDC). The encoder also implements the U+00A5, U+203E, and U+2212 compatibility rules; these rules are intentionally not claimed to be symmetric decoder round trips.
+
+## 14. WHATWG GBK and GB18030 codecs
+
+Both decoders use the pinned `gb18030` two-byte index and the 207-entry `gb18030-ranges` table. The WHATWG GBK decoder is the GB18030 decoder; the encoders differ. GBK encoding is limited to one- and two-byte output, with the Euro special case at 0x80. GB18030 additionally encodes four-byte sequences.
+
+For two-byte mappings, the pointer is `(lead - 0x81) * 190 + (trail - offset)`, with offset 0x40 below 0x7F and 0x41 otherwise. Four-byte pointers use the mixed-radix 126 × 10 × 126 × 10 formula specified by WHATWG. The range algorithms preserve the special pointer 7457 to U+E7C7 and reject pointer gaps and out-of-range values. U+E5E5 is explicitly rejected by the encoder, and the specified private-use compatibility mappings are retained.
+
+The GBK and GB18030 encoders are deliberately distinct: GBK refuses characters that require four bytes, whereas GB18030 falls back to the range mapping. The GBK decoder still accepts the four-byte decoder sequences because that is the WHATWG compatibility algorithm.
