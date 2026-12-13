@@ -46,7 +46,7 @@ class WhatwgEucKrCodecTests(unittest.TestCase):
     def test_unmapped_pair(self):
         with self.assertRaises(UnicodeDecodeError):
             decode_euc_kr(b"\x81\x44", self.indexes)
-        self.assertEqual(decode_euc_kr(b"\x81\x44", self.indexes, errors="replace"), "\uFFFD")
+        self.assertEqual(decode_euc_kr(b"\x81\x44", self.indexes, errors="replace"), "\uFFFDD")
 
     def test_unrepresentable_and_surrogate_rejected(self):
         with self.assertRaises(UnicodeEncodeError):
