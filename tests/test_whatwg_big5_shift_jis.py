@@ -11,14 +11,14 @@ from whatwg_multibyte_codec import (
 class WhatwgBig5CodecTests(unittest.TestCase):
     def setUp(self):
         self.values = [None] * 19782
-        self.values[0] = 0x4E00
+        self.values[5024] = 0x4E00
         self.values[1133] = 0x00CA
         self.indexes = {"big5": self.values}
 
     def test_ascii_identity_and_pair_mapping(self):
         self.assertEqual(decode_big5(b"ABC", self.indexes), "ABC")
-        self.assertEqual(decode_big5(bytes([0x81, 0x40]), self.indexes), "\u4E00")
-        self.assertEqual(encode_big5("\u4E00", self.indexes), bytes([0x81, 0x40]))
+        self.assertEqual(decode_big5(bytes([0xA1, 0x40]), self.indexes), "\u4E00")
+        self.assertEqual(encode_big5("\u4E00", self.indexes), bytes([0xA1, 0x40]))
 
     def test_big5_special_two_scalar_decode(self):
         self.assertEqual(decode_big5(bytes([0x88, 0x62]), self.indexes), "\u00CA\u0304")
@@ -53,8 +53,7 @@ class WhatwgShiftJisCodecTests(unittest.TestCase):
 
     def test_eudc_private_use_mapping(self):
         self.assertEqual(decode_shift_jis(bytes([0xF0, 0x40]), self.indexes), "\uE000")
-        with self.assertRaises(UnicodeEncodeError):
-            encode_shift_jis("\uE000", self.indexes)
+        self.assertEqual(encode_shift_jis("\uE000", self.indexes), bytes([0xF0, 0x40]))
 
     def test_yen_overline_and_minus_compatibility(self):
         self.assertEqual(encode_shift_jis("\u00A5\u203E\u2212", self.indexes), bytes([0x5C, 0x7E, 0x81, 0x7C]))

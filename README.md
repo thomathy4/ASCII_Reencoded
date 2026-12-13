@@ -111,3 +111,6 @@ UCM round-trip, reverse-fallback, good one-way, optional fallback, and private-u
 The IANA registry CSV remains an exact seven-field registry inventory. A separate `iana-coverage.csv` classifies entries against project implementations without altering registered names, aliases, or source metadata.
 
 The generator records any UCM filename listed by the pinned ICU inventory but absent from that exact Git commit in `missing_sources` in the manifest. A missing historical file is not silently substituted with a newer profile or treated as a completed mapping.
+
+
+The public multibyte codec module exposes Big5 and Shift_JIS through the shared implementation in `whatwg_big5_shift_jis_codec.py`, so command-line and imported API calls use the same normative pointer-selection and EUDC behavior.
