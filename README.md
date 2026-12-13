@@ -63,6 +63,20 @@ The million-row Unicode CSV is generated on demand rather than stored as a manua
 
 Run the on-demand **Generate UTF catalogues** workflow to produce exhaustive per-scalar byte tables for UTF-8, UTF-16BE/LE, and UTF-32BE/LE. Each table retains the three-column contract and includes the exact octets in its Definition field. Surrogate code-point positions remain visible but are marked not encodable. The manifest separately documents BOM-aware encoding schemes; a BOM is not incorrectly folded into each character's byte sequence.
 
+## Executable WHATWG single-byte codecs
+
+The `whatwg_single_byte_codec.py` module implements strict encoding and decoding for the single-byte profiles represented in the pinned WHATWG indexes. It uses the index tables directly, not the host Python codec registry. Decoding can either reject undefined byte positions or replace them with U+FFFD. Encoding is strict and selects the first (canonical) pointer when an index contains duplicate mappings.
+
+First generate the pinned source indexes:
+
+```sh
+python generate_whatwg_catalogues.py --download
+python whatwg_single_byte_codec.py decode windows-1252 "80 82"
+python whatwg_single_byte_codec.py encode windows-1252 "€"
+```
+
+The codec does not claim support for multibyte profiles such as Shift_JIS or GBK yet; their pointer-to-byte algorithms and stateful behavior are separate work.
+
 ## WHATWG legacy index catalogues
 
 Run **Generate WHATWG index catalogues** to produce one three-column CSV for each pinned index in the WHATWG Encoding Standard source. These include single-byte mappings, multibyte decoder indexes, null/unmapped pointers, and GB18030 range starts. Logical index pointers are explicitly not represented as byte sequences; the corresponding encoding algorithm is required to derive actual bytes. Source revision and attribution are included in the manifest.
