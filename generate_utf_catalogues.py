@@ -44,7 +44,7 @@ def scheme_metadata() -> dict:
         "scalar_rows_per_file": SCALAR_COUNT,
         "surrogate_rows_per_file": 2048,
         "columns": HEADER,
-        "token_grammar": r"\\uXXXX (BMP); \\UXXXXXXXX (supplementary)",
+        "token_grammar": r"\uXXXX (BMP); \UXXXXXXXX (supplementary)",
         "byte_representation": "uppercase hexadecimal octets separated by single spaces",
         "invalid_positions": "surrogate code points are listed but explicitly marked NOT ENCODABLE"
     }
