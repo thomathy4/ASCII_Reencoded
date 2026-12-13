@@ -89,3 +89,7 @@ Unicode is a coded character set and encoding standard; UTF-8, UTF-16, and UTF-3
 ## Executable WHATWG Big5 and Shift_JIS codecs
 
 The `whatwg_big5_shift_jis_codec.py` module adds byte-level Big5 and Shift_JIS encoding/decoding using the pinned WHATWG `big5` and `jis0208` indexes. It implements Big5's four two-code-point decoder exceptions and specified duplicate-pointer choices, plus Shift_JIS half-width katakana, EUDC private-use mappings, and its encoder aliases. Both profiles provide strict and replacement decoding; encoding is strict. Tests cover malformed/incomplete sequences and ASCII trail-byte reprocessing.
+
+## IANA charset registry inventory
+
+Run **Generate IANA charset registry** to retrieve the current official IANA Character Sets CSV and produce a provenance manifest with its SHA-256, retrieval timestamp, record count, and source URL. The inventory preserves registered names, MIBenum values, sources, references, aliases and notes. It is registry metadata only: an IANA registration or alias is not evidence that a codec is implemented or that a mapping table exists. The artifact is generated on demand and is retained for 90 days.
