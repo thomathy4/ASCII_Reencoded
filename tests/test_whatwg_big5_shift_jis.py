@@ -60,7 +60,7 @@ class WhatwgShiftJisCodecTests(unittest.TestCase):
         self.assertEqual(encode_shift_jis("\u00A5\u203E\u2212", self.indexes), bytes([0x5C, 0x7E, 0x81, 0x7D]))
 
     def test_invalid_ascii_trail_is_reprocessed(self):
-        self.assertEqual(decode_shift_jis(b"\x81A", self.indexes, errors="replace"), "\uFFFDA")
+        self.assertEqual(decode_shift_jis(b"\x81B", self.indexes, errors="replace"), "\uFFFDB")
 
     def test_incomplete_and_invalid_bytes(self):
         self.assertEqual(decode_shift_jis(b"\x81", self.indexes, errors="replace"), "\uFFFD")
