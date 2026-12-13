@@ -50,6 +50,10 @@ def scheme_metadata() -> dict:
     }
 
 def generate(ucd_path: Path, output_dir: Path) -> dict:
+    import hashlib
+    source_digest = hashlib.sha256(ucd_path.read_bytes()).hexdigest()
+    if source_digest != UCD_SHA256:
+        raise ValueError("Unicode 18.0.0 UnicodeData.txt checksum mismatch")
     records = parse_ucd(ucd_path)
     output_dir.mkdir(parents=True, exist_ok=True)
     counts = {}
@@ -84,13 +88,11 @@ def generate(ucd_path: Path, output_dir: Path) -> dict:
     manifest.update({
         "source_url": UCD_URL,
         "source_file": ucd_path.name,
-        "source_sha256": __import__("hashlib").sha256(ucd_path.read_bytes()).hexdigest(),
+        "source_sha256": source_digest,
         "source_sha256_expected": UCD_SHA256,
-        "source_integrity": "verified" if __import__("hashlib").sha256(ucd_path.read_bytes()).hexdigest() == UCD_SHA256 else "mismatch",
+        "source_integrity": "verified",
         "counts": counts
     })
-    if manifest["source_integrity"] != "verified":
-        raise ValueError("Unicode 18.0.0 source checksum mismatch")
     (output_dir / "utf-schemes.manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\\n", encoding="ascii")
     return manifest
 
