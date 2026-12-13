@@ -62,6 +62,7 @@ class WhatwgShiftJisCodecTests(unittest.TestCase):
     def setUp(self):
         self.jis = [None] * 11280
         self.jis[0] = 0x3000
+        self.jis[60] = 0xFF0D
         self.jis[100] = 0x3042
         self.indexes = {"jis0208": self.jis}
 
