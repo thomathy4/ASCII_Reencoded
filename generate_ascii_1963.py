@@ -41,13 +41,13 @@ CONTROLS = [
     ("S7", "Separator 7; information-separator function."),
 ]
 GRAPHICS = list(' !"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]')
-GRAPHICS += ["↑", "←"]
+GRAPHICS += ["\u2191", "\u2190"]
 # Graphics occupy code positions 0x20..0x5F inclusive.
 assert len(GRAPHICS) == 64, len(GRAPHICS)
 GRAPHIC_DEFINITIONS = {
     " ": "Space; separates words and advances the print position.",
-    "↑": "Up Arrow; graphic character at historical position 5/14.",
-    "←": "Left Arrow; graphic character at historical position 5/15.",
+    "\u2191": "Up Arrow; graphic character at historical position 5/14.",
+    "\u2190": "Left Arrow; graphic character at historical position 5/15.",
 }
 def rows():
     for cp, (name, definition) in enumerate(CONTROLS):
