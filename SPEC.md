@@ -28,7 +28,7 @@ CSV header, exactly three columns:
 
 Exactly 1,114,112 data rows, ascending from U+0000 through U+10FFFF. CSV is UTF-8 so the Character field can contain actual Unicode glyphs where printable. The ASCII Re-encoding field is always ASCII-only. The Definition field is ASCII-only and is derived from UnicodeData plus explicit status classifications. Non-graphic positions use bracketed labels such as \`[CONTROL U+0000]\`, \`[SURROGATE U+D800]\`, \`[UNASSIGNED U+0378]\`, or \`[NONCHARACTER U+FDD0]\`. No invented semantics are assigned to private-use or unassigned positions.
 
-CSV quoting follows RFC 4180. The UCD version and source SHA-256 are recorded in a sidecar manifest; the CSV itself remains exactly three columns. Glyph-versus-label display is selected from the pinned UnicodeData general category, not the Python runtime's potentially older Unicode database. Graphic categories are shown as glyphs; control, format, separator, mark, private-use, surrogate, noncharacter, and unassigned positions are labeled explicitly.
+CSV quoting follows RFC 4180. The Unicode 18.0.0 source file is checked against a pinned SHA-256 before generation, and the source URL, actual digest, expected digest, and integrity status are recorded in a sidecar manifest; the CSV itself remains exactly three columns. Glyph-versus-label display is selected from the pinned UnicodeData general category, not the Python runtime's potentially older Unicode database. Graphic categories are shown as glyphs; control, format, separator, mark, private-use, surrogate, noncharacter, and unassigned positions are labeled explicitly.
 
 ## 5. Status classification
 
