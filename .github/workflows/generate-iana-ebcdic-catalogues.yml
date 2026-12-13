@@ -5,13 +5,16 @@ on:
     branches: [main]
     paths:
       - 'generate_ebcdic_catalogues.py'
+      - 'generate_icu_single_byte_catalogues.py'
       - 'ebcdic_single_byte_codec.py'
       - 'generate_iana_charset_registry.py'
       - 'generate_iana_coverage.py'
       - 'generate_catalogue.py'
       - 'tests/test_ebcdic_catalogue_generator.py'
+      - 'tests/test_icu_single_byte_catalogues.py'
       - 'tests/test_ebcdic_single_byte_codec.py'
       - 'tests/test_iana_coverage.py'
+      - 'tests/test_icu_single_byte_codec.py'
       - '.github/workflows/generate-iana-ebcdic-catalogues.yml'
 permissions:
   contents: read
@@ -25,10 +28,12 @@ jobs:
           python-version: "3.12"
       - name: Download pinned ICU EBCDIC sources and generate single-byte catalogues
         run: python generate_ebcdic_catalogues.py --download --output-dir data/ebcdic
+      - name: Download pinned ICU non-EBCDIC single-byte sources and generate profiles
+        run: python generate_icu_single_byte_catalogues.py --download --output-dir data/icu-single-byte
       - name: Download and generate the official IANA registry inventory
         run: python generate_iana_charset_registry.py --download --output-dir data/iana
       - name: Generate separate IANA implementation coverage cross-reference
-        run: python generate_iana_coverage.py --registry data/iana/iana-character-sets.csv --ebcdic-manifest data/ebcdic/ebcdic-profiles.manifest.json --output-dir data/iana
+        run: python generate_iana_coverage.py --registry data/iana/iana-character-sets.csv --ebcdic-manifest data/ebcdic/ebcdic-profiles.manifest.json --icu-manifest data/icu-single-byte/icu-single-byte-profiles.manifest.json --output-dir data/iana
       - name: Verify EBCDIC tables, codecs, and IANA registry
         run: |
           python - <<'PY'
@@ -62,6 +67,17 @@ jobs:
           assert decode_bytes(bytes.fromhex("4A"), p500) == "["
           assert decode_bytes(bytes.fromhex("B0"), p1047) == "\u00AC"
           assert decode_bytes(bytes.fromhex("9F"), p1140) == "\u20AC"
+          icu = Path("data/icu-single-byte")
+          icu_manifest = json.loads((icu / "icu-single-byte-profiles.manifest.json").read_text(encoding="ascii"))
+          assert len(icu_manifest["profiles"]) >= 20
+          for key, item in icu_manifest["profiles"].items():
+              with (icu / item["csv_file"]).open(encoding="utf-8", newline="") as handle:
+                  reader = csv.reader(handle)
+                  assert next(reader) == ["Character", "ASCII Re-encoding", "Definition"]
+                  assert len(list(reader)) == 256
+              profile = json.loads((icu / item["codec_file"]).read_text(encoding="ascii"))
+              assert len(profile["byte_to_unicode"]) == 256
+              assert profile["family"].upper() != "EBCDIC"
           iana = Path("data/iana")
           registry_manifest = json.loads((iana / "iana-character-sets.manifest.json").read_text(encoding="ascii"))
           coverage_manifest = json.loads((iana / "iana-coverage.manifest.json").read_text(encoding="ascii"))
@@ -76,6 +92,7 @@ jobs:
               assert "Coverage Status" in coverage_reader.fieldnames
               coverage_rows = list(coverage_reader)
           assert len(coverage_rows) == len(registry_rows) == coverage_manifest["record_count"]
+          assert coverage_manifest["icu_single_byte_manifest_sha256"] == __import__("hashlib").sha256((icu / "icu-single-byte-profiles.manifest.json").read_bytes()).hexdigest()
           print(f"PASS EBCDIC profiles: {len(profiles)}; 256 byte rows each")
           print("PASS IBM CCSID reference vectors: 37, 500, 1047, 1140")
           print(f"PASS IANA registry and coverage: {len(registry_rows)} records")
@@ -87,6 +104,8 @@ jobs:
           path: |
             data/ebcdic/*.csv
             data/ebcdic/*.json
+            data/icu-single-byte/*.csv
+            data/icu-single-byte/*.json
             data/iana/*.csv
             data/iana/*.json
           compression-level: 6
