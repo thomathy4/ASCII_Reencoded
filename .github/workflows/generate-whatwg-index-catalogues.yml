@@ -42,7 +42,7 @@ jobs:
               assert count == item["rows"], (name, count, item["rows"])
               print(f"PASS {name}: {count:,} rows")
           from whatwg_single_byte_codec import decode_bytes as decode_single, encode_text as encode_single
-          from whatwg_multibyte_codec import decode_euc_kr, encode_euc_kr
+          from whatwg_multibyte_codec import decode_euc_kr, encode_euc_kr, decode_big5, encode_big5, decode_shift_jis, encode_shift_jis
           indexes = json.loads(Path("data/source/whatwg-indexes.json").read_text(encoding="utf-8"))
           assert decode_single(bytes.fromhex("80"), "windows-1252", indexes) == "\u20AC"
           assert encode_single("\u20AC", "windows-1252", indexes) == bytes.fromhex("80")
