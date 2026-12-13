@@ -35,17 +35,17 @@ class IanaCoverageTests(unittest.TestCase):
 
     def test_icu_non_ebcdic_profile_alias_is_recognized(self):
         profiles = {
-            "windows_874_2000": {
-                "profile": "windows-874",
-                "aliases": ["cp874", "tis-620"],
+            "ibm_1006_p100_1995": {
+                "profile": "ibm-1006_P100-1995",
+                "aliases": ["cp1006"],
             }
         }
         status, profile = classify_row(
-            {"Preferred MIME Name": "TIS-620", "Name": "TIS-620", "Aliases": "csTIS620"},
+            {"Preferred MIME Name": "CP1006", "Name": "CP1006", "Aliases": "csIBM1006"},
             icu_profiles=profiles,
         )
         self.assertEqual(status, "ICU non-EBCDIC single-byte profile present")
-        self.assertEqual(profile, "windows-874")
+        self.assertEqual(profile, "ibm-1006_P100-1995")
 
     def test_ambiguous_icu_profile_aliases_are_reported_as_multiple(self):
         profiles = {
