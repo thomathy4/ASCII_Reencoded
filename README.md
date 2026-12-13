@@ -75,7 +75,7 @@ python whatwg_single_byte_codec.py decode windows-1252 "80 82"
 python whatwg_single_byte_codec.py encode windows-1252 "€"
 ```
 
-The `whatwg_multibyte_codec.py` module implements the WHATWG EUC-KR, Big5, and Shift_JIS algorithms using pinned indexes. It handles algorithm-specific lead/trail ranges, ASCII reprocessing after invalid pairs, undefined mappings, the Big5 four two-scalar decode exceptions, and Shift_JIS private-use EUDC positions and single-byte exceptions. Decoding supports strict or replacement mode; encoding is strict. GBK/GB18030, EUC-JP and ISO-2022-JP remain separate algorithm implementations.
+The `whatwg_multibyte_codec.py` module implements the WHATWG EUC-KR, Big5, and Shift_JIS algorithms using pinned indexes. It handles algorithm-specific lead/trail ranges, ASCII reprocessing after invalid pairs, undefined mappings, the Big5 four two-scalar decode exceptions, and Shift_JIS private-use EUDC positions and single-byte exceptions. Decoding supports strict or replacement mode; encoding is strict. The same module also implements GBK and GB18030, including GB18030's two-byte and four-byte forms, 207 pinned range starts, range gap limits, and its explicit private-use compatibility table. EUC-JP and ISO-2022-JP remain separate algorithm implementations.
 
 ## WHATWG legacy index catalogues
 
