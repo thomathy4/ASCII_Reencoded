@@ -88,3 +88,6 @@ Extend ASCII_Reencoded from a Unicode code-point catalogue to a reproducible inv
 - [x] Preserve the seven registry fields, aliases and source notes without case-folding or deduplication.
 - [x] Record source URL, SHA-256, retrieval timestamp and record count in a manifest.
 - [x] Explicitly distinguish registry names/aliases from implemented codecs and mapping tables.
+- [x] Generate a separate implementation-coverage cross-reference without changing the official seven-column IANA registry data.
+- [x] Generate pinned ICU UCM single-byte EBCDIC catalogues and executable encoder/decoder profiles, with all mapping directions and UCM precision flags preserved.
+- [ ] Add multibyte/stateful EBCDIC profiles using their full state-machine definitions and byte-sequence mappings.
