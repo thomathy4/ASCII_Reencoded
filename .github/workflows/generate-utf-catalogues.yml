@@ -1,0 +1,43 @@
+name: generate-utf-catalogues
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Generate five exhaustive UTF byte-sequence catalogues
+        run: python generate_utf_catalogues.py --download-ucd --output-dir data/utf
+      - name: Verify UTF catalogues
+        run: |
+          python - <<'PY'
+          import csv
+          from pathlib import Path
+          expected = ["Character", "ASCII Re-encoding", "Definition"]
+          for name in ["utf-8", "utf-16be", "utf-16le", "utf-32be", "utf-32le"]:
+              path = Path("data/utf") / f"{name}.csv"
+              with path.open(encoding="utf-8", newline="") as handle:
+                  reader = csv.reader(handle)
+                  assert next(reader) == expected
+                  count = 0
+                  for row in reader:
+                      assert len(row) == 3
+                      assert row[1].isascii() and row[2].isascii()
+                      count += 1
+              assert count == 1_114_112, (name, count)
+              print(f"PASS {name}: {count:,} rows; ASCII-only re-encoding and definition")
+          PY
+      - name: Upload UTF catalogues
+        uses: actions/upload-artifact@v4
+        with:
+          name: ASCII_Reencoded-UTF-catalogues
+          path: |
+            data/utf/*.csv
+            data/utf/*.json
+          compression-level: 6
+          retention-days: 90
