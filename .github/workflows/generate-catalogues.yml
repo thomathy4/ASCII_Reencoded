@@ -1,6 +1,12 @@
 name: generate-catalogues
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'generate_catalogue.py'
+      - 'generate_ascii_1963.py'
+      - '.github/workflows/generate-catalogues.yml'
 permissions:
   contents: read
 jobs:
