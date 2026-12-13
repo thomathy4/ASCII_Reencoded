@@ -109,3 +109,5 @@ python ebcdic_single_byte_codec.py encode data/ebcdic/ccsid_0037.json "Ａ" --al
 UCM round-trip, reverse-fallback, good one-way, optional fallback, and private-use fallback mappings are preserved separately. Private-use fallback mappings are enabled by default; other fallback mappings require explicit opt-in.
 
 The IANA registry CSV remains an exact seven-field registry inventory. A separate `iana-coverage.csv` classifies entries against project implementations without altering registered names, aliases, or source metadata.
+
+The generator records any UCM filename listed by the pinned ICU inventory but absent from that exact Git commit in `missing_sources` in the manifest. A missing historical file is not silently substituted with a newer profile or treated as a completed mapping.

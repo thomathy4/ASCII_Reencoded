@@ -91,3 +91,5 @@ Extend ASCII_Reencoded from a Unicode code-point catalogue to a reproducible inv
 - [x] Generate a separate implementation-coverage cross-reference without changing the official seven-column IANA registry data.
 - [x] Generate pinned ICU UCM single-byte EBCDIC catalogues and executable encoder/decoder profiles, with all mapping directions and UCM precision flags preserved.
 - [ ] Add multibyte/stateful EBCDIC profiles using their full state-machine definitions and byte-sequence mappings.
+
+- [x] Record UCM source filenames listed by the pinned ICU inventory but absent from that exact commit; do not silently substitute a newer converter revision.
