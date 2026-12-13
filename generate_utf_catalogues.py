@@ -64,7 +64,7 @@ def generate(ucd_path: Path, output_dir: Path) -> dict:
             path = output_dir / f"{name}.csv"
             handle = path.open("w", encoding="utf-8", newline="")
             handles[name] = handle
-            writers[name] = csv.writer(handle, lineterminator="\\n")
+            writers[name] = csv.writer(handle, lineterminator="\n")
             writers[name].writerow(HEADER)
             counts[name] = {"rows": 0, "encodable": 0, "surrogate": 0}
         for cp in range(CODE_POINT_COUNT):
@@ -93,7 +93,7 @@ def generate(ucd_path: Path, output_dir: Path) -> dict:
         "source_integrity": "verified",
         "counts": counts
     })
-    (output_dir / "utf-schemes.manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\\n", encoding="ascii")
+    (output_dir / "utf-schemes.manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="ascii")
     return manifest
 
 def main() -> int:
