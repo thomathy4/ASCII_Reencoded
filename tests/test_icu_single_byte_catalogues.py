@@ -82,5 +82,25 @@ END CHARMAP
             self.assertEqual(saved["byte_to_unicode"][0x80], 0x20AC)
             self.assertEqual(saved["fallback_unicode_to_byte"]["002126"], 0x8C)
 
+    def test_ebcdic_named_profile_without_family_header_is_not_misclassified(self):
+        source = '''<code_set_name> "ebcdic-xml-us"
+<mb_cur_max> 1
+CHARMAP
+<U0041> \\xC1 |0
+END CHARMAP
+'''
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            sources, output = root / "src", root / "out"
+            sources.mkdir()
+            (sources / "ebcdic-xml-us.ucm").write_text(source, encoding="ascii")
+            ucd = root / "UnicodeData.txt"
+            ucd.write_text("test", encoding="ascii")
+            digest = hashlib.sha256(b"test").hexdigest()
+            with patch.object(generator, "UCD_SHA256", digest), patch.object(generator, "parse_ucd", return_value={}):
+                manifest = generator.generate(sources, ucd, output, ["ebcdic-xml-us.ucm"])
+        self.assertEqual(manifest["profiles"], {})
+        self.assertTrue(any(item["file"] == "ebcdic-xml-us.ucm" for item in manifest["skipped"]))
+
 if __name__ == "__main__":
     unittest.main()

@@ -77,7 +77,7 @@ jobs:
                   assert len(list(reader)) == 256
               profile = json.loads((icu / item["codec_file"]).read_text(encoding="ascii"))
               assert len(profile["byte_to_unicode"]) == 256
-              assert profile["family"].upper() != "EBCDIC"
+              assert profile["family"].upper() != "EBCDIC"\n              assert "EBCDIC" not in item["source_file"].upper()\n              assert "EBCDIC" not in item["profile"].upper()
           iana = Path("data/iana")
           registry_manifest = json.loads((iana / "iana-character-sets.manifest.json").read_text(encoding="ascii"))
           coverage_manifest = json.loads((iana / "iana-coverage.manifest.json").read_text(encoding="ascii"))
