@@ -81,3 +81,10 @@ Extend ASCII_Reencoded from a Unicode code-point catalogue to a reproducible inv
 - IANA Character Set Registrations: https://www.iana.org/assignments/charset-reg
 - IBM supported CCSIDs: https://www.ibm.com/docs/en/developer-for-zos/17.0.x?topic=codegenproperty-supported-code-pages-ccsids
 
+
+### Stage 4 — Registry inventory implementation
+
+- [x] Add an on-demand IANA Character Sets registry inventory using the official CSV source.
+- [x] Preserve the seven registry fields, aliases and source notes without case-folding or deduplication.
+- [x] Record source URL, SHA-256, retrieval timestamp and record count in a manifest.
+- [x] Explicitly distinguish registry names/aliases from implemented codecs and mapping tables.
