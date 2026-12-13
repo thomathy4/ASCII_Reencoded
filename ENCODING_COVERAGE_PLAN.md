@@ -43,8 +43,10 @@ Extend ASCII_Reencoded from a Unicode code-point catalogue to a reproducible inv
 
 ### Stage 3 — Executable legacy codec profiles
 
-- Implement byte-level encode/decode only where the standard algorithm and mapping tables are fully specified and testable.
-- Start with single-byte profiles, then multibyte profiles whose pointer-to-byte algorithms are specified.
+- [x] Implement byte-level encode/decode for the WHATWG single-byte profiles from the pinned index values.
+- [x] Use strict encoding, strict decoding, and explicit replacement decoding for undefined byte positions.
+- [x] Choose the first pointer as the canonical encoder mapping when decoder indexes contain duplicates.
+- [ ] Implement multibyte profiles whose pointer-to-byte algorithms are specified.
 - Test duplicate decode mappings, undefined byte positions, replacement/error policies, and round-trip behavior separately.
 - Do not silently use the host Python codec registry as the normative source.
 
