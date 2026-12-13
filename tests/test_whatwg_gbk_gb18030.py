@@ -50,7 +50,7 @@ class WhatwgGbkGb18030CodecTests(unittest.TestCase):
         self.assertEqual(decode_gb18030(raw, self.indexes, errors="replace"), "\uFFFD0\uFFFD ")
 
     def test_invalid_two_byte_ascii_trail_is_reprocessed(self):
-        self.assertEqual(decode_gb18030(b"\x81A", self.indexes, errors="replace"), "\uFFFDA")
+        self.assertEqual(decode_gb18030(b"\x81B", self.indexes, errors="replace"), "\uFFFDB")
 
     def test_private_use_exclusion(self):
         with self.assertRaises(UnicodeEncodeError):
