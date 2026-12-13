@@ -8,6 +8,7 @@ import csv
 import hashlib
 import json
 import re
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -21,9 +22,36 @@ USER_AGENT = "ASCII_Reencoded/1.0"
 
 
 def request_bytes(url: str) -> bytes:
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/vnd.github+json"})
-    with urllib.request.urlopen(request, timeout=90) as response:
-        return response.read()
+    """Fetch a pinned source, falling back to jsDelivr when GitHub rate-limits raw URLs."""
+    candidates = [url]
+    raw_prefix = "https://raw.githubusercontent.com/"
+    if url.startswith(raw_prefix):
+        candidates.append("https://cdn.jsdelivr.net/gh/" + url[len(raw_prefix):])
+    last_error = None
+    for candidate in candidates:
+        for attempt in range(3):
+            request = urllib.request.Request(
+                candidate,
+                headers={"User-Agent": USER_AGENT, "Accept": "application/vnd.github+json"},
+            )
+            try:
+                with urllib.request.urlopen(request, timeout=90) as response:
+                    return response.read()
+            except urllib.error.HTTPError as exc:
+                last_error = exc
+                if candidate == url and exc.code in (403, 429) and len(candidates) > 1:
+                    break
+                if exc.code not in (429, 500, 502, 503, 504) or attempt == 2:
+                    raise
+                retry_after = exc.headers.get("Retry-After") if exc.headers else None
+                try:
+                    delay = min(float(retry_after), 30.0) if retry_after else float(2 ** attempt)
+                except ValueError:
+                    delay = float(2 ** attempt)
+                time.sleep(delay)
+    if last_error:
+        raise last_error
+    raise RuntimeError(f"No source URL candidates for {url}")
 
 
 def discover_sources() -> tuple[list[str], str]:
@@ -63,7 +91,7 @@ def download_one(source_dir: Path, file_name: str) -> dict:
 def download_sources(source_dir: Path, file_names: list[str]) -> list[dict]:
     source_dir.mkdir(parents=True, exist_ok=True)
     results = []
-    with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         futures = [pool.submit(download_one, source_dir, name) for name in file_names]
         for future in concurrent.futures.as_completed(futures):
             results.append(future.result())
