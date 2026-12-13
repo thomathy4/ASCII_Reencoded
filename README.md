@@ -77,6 +77,22 @@ python whatwg_single_byte_codec.py encode windows-1252 "€"
 
 The `whatwg_multibyte_codec.py` module implements the WHATWG EUC-KR, Big5, and Shift_JIS algorithms using pinned indexes. It handles algorithm-specific lead/trail ranges, ASCII reprocessing after invalid pairs, undefined mappings, the Big5 four two-scalar decode exceptions, and Shift_JIS private-use EUDC positions and single-byte exceptions. Decoding supports strict or replacement mode; encoding is strict. The same module also implements GBK and GB18030, including GB18030's two-byte and four-byte forms, 207 pinned range starts, range gap limits, and its explicit private-use compatibility table. The module also implements EUC-JP, including the JIS X 0208 two-byte table, JIS X 0212 three-byte decoder path, halfwidth Katakana path, and encoder compatibility rules. The module also implements ISO-2022-JP as a stateful encoder/decoder, with ASCII, Roman, Katakana, JIS X 0208, and escape-transition handling.
 
+## IANA charset registry and IBM EBCDIC catalogues
+
+The IANA workflow creates a registry inventory preserving preferred MIME names, registered names, MIBenum values, sources, references, aliases, notes, and a separate implementation-coverage classification. A registry name is not treated as proof that a mapping table exists.
+
+The EBCDIC workflow downloads pinned ICU UCM source files and generates a 256-byte, three-column catalogue for each single-byte EBCDIC profile. It includes decoder mappings and separate encoder behavior, and records unmapped bytes. The executable `ebcdic_single_byte_codec.py` uses the generated profile JSON directly.
+
+Examples after generation:
+
+```sh
+python ebcdic_single_byte_codec.py decode data/ebcdic/ccsid_0037.json "C1 F0"
+python ebcdic_single_byte_codec.py encode data/ebcdic/ccsid_0037.json "A0"
+python ebcdic_single_byte_codec.py encode data/ebcdic/ccsid_0037.json "Ａ" --allow-fallback
+```
+
+UCM mapping flags are preserved: round-trip mappings, reverse fallbacks, good one-way mappings, optional fallbacks, and substitution markers are not conflated. Private-use fallback mappings are applied by default as required by ICU UCM semantics.
+
 ## WHATWG legacy index catalogues
 
 Run **Generate WHATWG index catalogues** to produce one three-column CSV for each pinned index in the WHATWG Encoding Standard source. These include single-byte mappings, multibyte decoder indexes, null/unmapped pointers, and GB18030 range starts. Logical index pointers are explicitly not represented as byte sequences; the corresponding encoding algorithm is required to derive actual bytes. Source revision and attribution are included in the manifest.
