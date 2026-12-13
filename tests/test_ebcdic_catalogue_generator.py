@@ -75,6 +75,39 @@ END CHARMAP
         self.assertEqual(len(missing), 1)
         self.assertEqual(missing[0]["http_status"], 404)
 
+
+
+    def test_non_ebcdic_single_byte_profile_can_be_parsed_explicitly(self):
+        source = '''<code_set_name> "windows-1252"
+<mb_cur_max> 1
+<icu:charsetFamily> "ASCII"
+CHARMAP
+<U0041> \\x41 |0
+<U20AC> \\x80 |0
+END CHARMAP
+'''
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "windows-1252.ucm"
+            path.write_text(source, encoding="ascii")
+            parsed = parse_ucm(path, required_family=None)
+        self.assertTrue(parsed["eligible"])
+        self.assertEqual(parsed["family"], "ASCII")
+        self.assertEqual(parsed["decode"][0x80], 0x20AC)
+
+    def test_non_ebcdic_mode_still_rejects_ebcdic_when_filtered_by_caller(self):
+        source = '''<code_set_name> "ibm-37_P100-1995"
+<mb_cur_max> 1
+<icu:charsetFamily> "EBCDIC"
+CHARMAP
+<U0041> \\xC1 |0
+END CHARMAP
+'''
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "ebcdic.ucm"
+            path.write_text(source, encoding="ascii")
+            parsed = parse_ucm(path, required_family="ASCII")
+        self.assertFalse(parsed["eligible"])
+
     def test_ascii_source_file(self):
         source = Path(__file__).resolve().parents[1] / "generate_ebcdic_catalogues.py"
         source.read_bytes().decode("ascii")
