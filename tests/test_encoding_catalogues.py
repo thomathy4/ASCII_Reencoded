@@ -68,10 +68,10 @@ class EncodingCatalogueTests(unittest.TestCase):
             import generate_catalogue as catalogue
             original = catalogue.UCD_SHA256
             try:
-                catalogue.UCD_SHA256 = __import__("hashlib").sha256(ucd.read_bytes()).hexdigest()
+                module.UCD_SHA256 = __import__("hashlib").sha256(ucd.read_bytes()).hexdigest()
                 result = generate_whatwg(index, ucd, out)
             finally:
-                catalogue.UCD_SHA256 = original
+                module.UCD_SHA256 = original
             self.assertEqual(result["whatwg_commit"], "45c90d7e46727d282aaf7794fbae60973831749b")
             self.assertTrue((out / "windows-1252.csv").exists())
             content = (out / "windows-1252.csv").read_text(encoding="utf-8")
