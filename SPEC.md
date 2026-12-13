@@ -117,3 +117,20 @@ Shift_JIS decoding implements ASCII and U+0080 identity bytes, half-width kataka
 ## 13. IANA Character Sets registry inventory
 
 The IANA registry is a naming and registration inventory, not a universal encoding-mapping database. The project preserves its official seven-column CSV structure: Preferred MIME Name, Name, MIBenum, Source, Reference, Aliases, and Note. Alias spelling, case, order, and multiline field content are preserved. The manifest records the source URL, downloaded file SHA-256, retrieval timestamp, record count, and output columns. No codec implementation, mapping coverage, equivalence, or browser support is inferred from a registered name or alias.
+
+## 14. IBM EBCDIC single-byte mapping profiles
+
+The EBCDIC generator consumes UCM files from ICU commit `664a72ac0b2d9e2b7682781d339842fce6494fe3`, including the pinned `ucmebcdic.mk` source inventory and separately pinned IBM converter files for CCSID 37 and 1047. It includes only files whose UCM headers identify the EBCDIC family and `mb_cur_max=1`. Multibyte EBCDIC profiles are not represented as single-byte tables.
+
+Each included profile produces exactly 256 byte-position rows with the required three columns. Decoder and encoder mappings are distinct:
+- Decoder: UCM `|0` round-trip and `|3` reverse-fallback mappings.
+- Encoder: UCM `|0` round-trip and `|4` good one-way mappings.
+- Optional fallback: UCM `|1` non-private-use mappings, opt-in.
+- Private-use fallback: UCM `|1` mappings for private-use code points, enabled by default.
+- UCM `|2` substitution markers are recorded but are not character mappings.
+
+Unmapped byte positions remain explicit. Encoder-only mappings are described in the Definition column even when no decoder character is assigned to that byte. Profile JSON preserves the 256-position byte-to-Unicode table and the independent Unicode-to-byte maps.
+
+## 15. IANA implementation coverage cross-reference
+
+The original IANA seven-column registry CSV is preserved unchanged. A separate five-column coverage CSV classifies each registration as ASCII core, WHATWG profile, WHATWG alias to another profile, implemented ICU EBCDIC profile, IBM EBCDIC candidate, or registry-only. Alias classification does not assert byte-level equivalence with an identically named historical standard; in particular, ISO-8859-1 web labels are identified as WHATWG aliases to windows-1252, not as an exact ISO-8859-1 mapping.

@@ -93,3 +93,19 @@ The `whatwg_big5_shift_jis_codec.py` module adds byte-level Big5 and Shift_JIS e
 ## IANA charset registry inventory
 
 Run **Generate IANA charset registry** to retrieve the current official IANA Character Sets CSV and produce a provenance manifest with its SHA-256, retrieval timestamp, record count, and source URL. The inventory preserves registered names, MIBenum values, sources, references, aliases and notes. It is registry metadata only: an IANA registration or alias is not evidence that a codec is implemented or that a mapping table exists. The artifact is generated on demand and is retained for 90 days.
+
+## IBM EBCDIC single-byte profiles
+
+The EBCDIC workflow downloads pinned ICU UCM mapping sources and generates a 256-position, three-column catalogue for each single-byte EBCDIC profile. It includes the IBM CCSID/profile identity, source URL and SHA-256, and separate decoder and encoder mappings. Multibyte EBCDIC profiles are recorded as out of scope for this single-byte generator rather than flattened.
+
+The executable `ebcdic_single_byte_codec.py` uses the generated profile JSON:
+
+```sh
+python ebcdic_single_byte_codec.py decode data/ebcdic/ccsid_0037.json "C1 F0"
+python ebcdic_single_byte_codec.py encode data/ebcdic/ccsid_0037.json "A0"
+python ebcdic_single_byte_codec.py encode data/ebcdic/ccsid_0037.json "Ａ" --allow-fallback
+```
+
+UCM round-trip, reverse-fallback, good one-way, optional fallback, and private-use fallback mappings are preserved separately. Private-use fallback mappings are enabled by default; other fallback mappings require explicit opt-in.
+
+The IANA registry CSV remains an exact seven-field registry inventory. A separate `iana-coverage.csv` classifies entries against project implementations without altering registered names, aliases, or source metadata.
