@@ -1,15 +1,6 @@
 name: generate-icu-non-ebcdic-single-byte-catalogues
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'generate_icu_single_byte_catalogues.py'
-      - 'generate_ebcdic_catalogues.py'
-      - 'generate_catalogue.py'
-      - 'tests/test_icu_single_byte_catalogues.py'
-      - 'tests/test_ebcdic_catalogue_generator.py'
-      - '.github/workflows/generate-icu-single-byte-catalogues.yml'
 permissions:
   contents: read
 jobs:
