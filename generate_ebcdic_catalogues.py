@@ -78,6 +78,7 @@ def parse_ucm(path: Path) -> dict:
     encode = {}
     encode_flags = {}
     fallback = {}
+    always_fallback = {}
     counts = {"roundtrip": 0, "fallback": 0, "subchar": 0, "reverse_fallback": 0, "good_one_way": 0, "duplicate_encode": 0}
     in_charmap = False
     for line in text.splitlines():
@@ -122,8 +123,12 @@ def parse_ucm(path: Path) -> dict:
             else:
                 encode[cp] = byte
                 encode_flags[cp] = flag
-        elif flag == 1 and cp not in fallback:
-            fallback[cp] = byte
+        elif flag == 1:
+            if (0xE000 <= cp <= 0xF8FF or 0xF0000 <= cp <= 0xFFFFD or 0x100000 <= cp <= 0x10FFFD):
+                if cp not in always_fallback:
+                    always_fallback[cp] = byte
+            elif cp not in fallback:
+                fallback[cp] = byte
     return {
         "eligible": True,
         "code_set_name": code_set_name,
@@ -135,6 +140,7 @@ def parse_ucm(path: Path) -> dict:
         "encode": encode,
         "encode_flags": encode_flags,
         "fallback": fallback,
+        "always_fallback": always_fallback,
         "counts": counts,
     }
 
@@ -186,6 +192,7 @@ def generate(source_dir: Path, ucd_path: Path, output_dir: Path, file_names: lis
             "unicode_to_byte": {f"{cp:06X}": byte for cp, byte in sorted(parsed["encode"].items())},
             "unicode_to_byte_flags": {f"{cp:06X}": flag for cp, flag in sorted(parsed["encode_flags"].items())},
             "fallback_unicode_to_byte": {f"{cp:06X}": byte for cp, byte in sorted(parsed["fallback"].items())},
+            "always_fallback_unicode_to_byte": {f"{cp:06X}": byte for cp, byte in sorted(parsed["always_fallback"].items())},
             "aliases": parsed["aliases"],
             "counts": parsed["counts"],
         }
@@ -215,7 +222,8 @@ def generate(source_dir: Path, ucd_path: Path, output_dir: Path, file_names: lis
         "mapping_policy": {
             "decoder": "UCM |0 roundtrip and |3 reverse-fallback mappings",
             "encoder": "UCM |0 roundtrip and |4 good one-way mappings",
-            "optional_fallback": "UCM |1 mappings are recorded separately and are not used by default",
+            "optional_fallback": "UCM |1 non-private-use mappings are opt-in",
+            "private_use_fallback": "UCM |1 mappings from Unicode private-use code points are enabled by default, following ICU UCM semantics",
             "subchar": "UCM |2 mappings are not character mappings and are excluded",
         },
         "profiles": profiles,
