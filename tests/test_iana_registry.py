@@ -21,6 +21,15 @@ class IanaRegistryTests(unittest.TestCase):
         self.assertEqual(status, "WHATWG mapping/profile present")
         self.assertEqual(profile, "shift_jis")
 
+    def test_iso_8859_1_is_not_misreported_as_exact_iso_mapping(self):
+        status, profile = classify_row({
+            "Preferred MIME Name": "ISO-8859-1",
+            "Name": "ISO_8859-1:1987",
+            "Aliases": "latin1\\nl1"
+        })
+        self.assertIn("not a separate ISO-8859-1 mapping", status)
+        self.assertEqual(profile, "windows-1252")
+
     def test_ebcdic_ccsid_classification(self):
         status, profile = classify_row({
             "Preferred MIME Name": "IBM037",
