@@ -32,8 +32,9 @@ WHATWG_LABELS = {
     "big5", "gbk", "gb18030"
 }
 EBCDIC_CCSIDS = {
-    37, 273, 277, 278, 280, 284, 285, 297, 420, 424, 500, 838, 870,
-    871, 1025, 1026, 1047, 1112, 1122, 1123, 1140, 1141, 1142, 1143,
+    37, 38, 273, 274, 275, 277, 278, 280, 281, 284, 285, 290, 297,
+    420, 423, 424, 500, 838, 870, 871, 880, 891, 903, 904, 905, 918,
+    1025, 1026, 1047, 1097, 1112, 1122, 1123, 1130, 1132, 1137, 1140, 1141, 1142, 1143,
     1144, 1145, 1146, 1147, 1148, 1149, 1154, 1155, 1156, 1157, 1158, 1160
 }
 
@@ -46,6 +47,8 @@ def profile_aliases(ccsid: int) -> set[str]:
         f"csibm{ccsid}", f"csibm{ccsid:03d}", f"ibm{ccsid}p1001995",
         f"ibm{ccsid}p1001997", f"ibm{ccsid}p1001999"
     }
+    if ccsid == 838:
+        values.update({"ibm-thai", "csibmthai"})
     if ccsid >= 1000:
         values.update({f"ibm0{ccsid}", f"cp0{ccsid}", f"csibm0{ccsid}"})
     return {normalize(value) for value in values}
