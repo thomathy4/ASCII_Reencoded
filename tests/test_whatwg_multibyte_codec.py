@@ -41,12 +41,12 @@ class WhatwgEucKrCodecTests(unittest.TestCase):
         self.assertEqual(decode_euc_kr(b"\x81", self.indexes, errors="replace"), "\uFFFD")
 
     def test_ascii_trail_is_reprocessed_after_invalid_pair(self):
-        self.assertEqual(decode_euc_kr(b"\x81A", self.indexes, errors="replace"), "\uFFFDA")
+        self.assertEqual(decode_euc_kr(b"\x81E", self.indexes, errors="replace"), "\uFFFDE")
 
     def test_unmapped_pair(self):
         with self.assertRaises(UnicodeDecodeError):
-            decode_euc_kr(b"\x81\x43", self.indexes)
-        self.assertEqual(decode_euc_kr(b"\x81\x43", self.indexes, errors="replace"), "\uFFFD")
+            decode_euc_kr(b"\x81\x44", self.indexes)
+        self.assertEqual(decode_euc_kr(b"\x81\x44", self.indexes, errors="replace"), "\uFFFD")
 
     def test_unrepresentable_and_surrogate_rejected(self):
         with self.assertRaises(UnicodeEncodeError):
