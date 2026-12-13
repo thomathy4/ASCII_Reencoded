@@ -22,7 +22,10 @@ def request_bytes(url: str) -> bytes:
     candidates = [url]
     raw_prefix = "https://raw.githubusercontent.com/"
     if url.startswith(raw_prefix):
-        candidates.append("https://cdn.jsdelivr.net/gh/" + url[len(raw_prefix):])
+        parts = url[len(raw_prefix):].split("/", 3)
+        if len(parts) == 4:
+            owner, repository, commit, path = parts
+            candidates.append(f"https://cdn.jsdelivr.net/gh/{owner}/{repository}@{commit}/{path}")
     last_error = None
     for candidate in candidates:
         for attempt in range(3):
