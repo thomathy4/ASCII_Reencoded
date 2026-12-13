@@ -47,6 +47,16 @@ class CatalogueTests(unittest.TestCase):
                 self.assertTrue(glyph.startswith(f"[U+{cp:04X} "))
                 self.assertIn(f"general category {category}", definition)
 
+    def test_pinned_unicode_source_checksum_is_enforced(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "UnicodeData.txt"
+            output = root / "catalogue.csv"
+            source.write_text("0041;LATIN CAPITAL LETTER A;Lu;0;L;;;;;N;;;;0061;\\n", encoding="ascii")
+            with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+                generate(source, output)
+            self.assertFalse(output.exists())
+
     def test_three_column_header_and_full_domain(self):
         control = "0000;<control>;Cc;0;BN;;;;;N;NULL;;;;\n"
         letter = "0041;LATIN CAPITAL LETTER A;Lu;0;L;;;;;N;;;;0061;\n"
