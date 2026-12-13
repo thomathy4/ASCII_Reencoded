@@ -11,7 +11,7 @@ from whatwg_multibyte_codec import (
 class WhatwgBig5CodecTests(unittest.TestCase):
     def setUp(self):
         self.values = [None] * 19782
-        self.values[0] = 0x4E00
+        self.values[5024] = 0x4E00
         self.values[1133] = 0x00CA
         self.indexes = {"big5": self.values}
 
