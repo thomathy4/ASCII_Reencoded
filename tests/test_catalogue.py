@@ -30,6 +30,23 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("PRIVATE-USE", category_definition(0xE000, "", "Co")[0])
         self.assertIn("UNASSIGNED", category_definition(0x378, "", "Cn")[0])
 
+    def test_newer_ucd_assignment_does_not_depend_on_host_python(self):
+        # U+1C89 was assigned after the Unicode database shipped with Python 3.12.
+        glyph, definition = category_definition(0x1C89, "CYRILLIC CAPITAL LETTER TJE", "Lu")
+        self.assertEqual(glyph, chr(0x1C89))
+        self.assertIn("general category Lu", definition)
+
+    def test_non_graphic_categories_are_labeled(self):
+        for cp, name, category in (
+            (0x0301, "COMBINING ACUTE ACCENT", "Mn"),
+            (0x200D, "ZERO WIDTH JOINER", "Cf"),
+            (0x2028, "LINE SEPARATOR", "Zl"),
+        ):
+            with self.subTest(cp=cp):
+                glyph, definition = category_definition(cp, name, category)
+                self.assertTrue(glyph.startswith(f"[U+{cp:04X} "))
+                self.assertIn(f"general category {category}", definition)
+
     def test_three_column_header_and_full_domain(self):
         control = "0000;<control>;Cc;0;BN;;;;;N;NULL;;;;\n"
         letter = "0041;LATIN CAPITAL LETTER A;Lu;0;L;;;;;N;;;;0061;\n"
