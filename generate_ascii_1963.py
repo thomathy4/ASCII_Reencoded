@@ -52,9 +52,6 @@ GRAPHIC_DEFINITIONS = {
 def rows():
     for cp, (name, definition) in enumerate(CONTROLS):
         yield f"[{name}]", f"\\x{cp:02X}", definition
-    for cp in range(0x20):
-        name, definition = CONTROLS[cp]
-        yield f"[{name}]", f"\\x{cp:02X}", definition
     for cp, glyph in enumerate(GRAPHICS, start=0x20):
         definition = GRAPHIC_DEFINITIONS.get(glyph, f"Graphic character {glyph!r} at historical code position {cp:02X}.")
         yield glyph, f"\\x{cp:02X}", definition
