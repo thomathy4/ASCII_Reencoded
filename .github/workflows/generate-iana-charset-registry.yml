@@ -1,0 +1,42 @@
+name: generate-iana-charset-registry
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run registry unit tests
+        run: python -m unittest tests/test_iana_charset_registry.py -v
+      - name: Download and generate current IANA charset inventory
+        run: python generate_iana_charset_registry.py --download --output-dir data/iana
+      - name: Verify generated registry inventory
+        run: |
+          python - <<'PY'
+          import csv, json
+          from pathlib import Path
+          root = Path("data/iana")
+          manifest = json.loads((root / "iana-character-sets.manifest.json").read_text(encoding="ascii"))
+          with (root / "iana-character-sets.csv").open(encoding="utf-8", newline="") as handle:
+              reader = csv.reader(handle)
+              header = next(reader)
+              rows = list(reader)
+          expected = ["Preferred MIME Name", "Name", "MIBenum", "Source", "Reference", "Aliases", "Note"]
+          assert header == expected, header
+          assert len(rows) == manifest["record_count"] and rows
+          assert all(len(row) == len(expected) for row in rows)
+          print(f"PASS IANA registry: {len(rows):,} records; SHA-256 {manifest['source_sha256']}")
+          PY
+      - name: Upload IANA registry inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: ASCII_Reencoded-IANA-character-sets
+          path: |
+            data/iana/iana-character-sets.csv
+            data/iana/iana-character-sets.manifest.json
+          retention-days: 90
