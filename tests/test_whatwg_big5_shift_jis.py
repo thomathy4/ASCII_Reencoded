@@ -24,7 +24,7 @@ class WhatwgBig5CodecTests(unittest.TestCase):
         self.assertEqual(decode_big5(bytes([0x88, 0x62]), self.indexes), "\u00CA\u0304")
 
     def test_invalid_ascii_trail_is_reprocessed(self):
-        self.assertEqual(decode_big5(b"\x81A", self.indexes, errors="replace"), "\uFFFDA")
+        self.assertEqual(decode_big5(b"\x81B", self.indexes, errors="replace"), "\uFFFDB")
 
     def test_incomplete_and_invalid_bytes(self):
         self.assertEqual(decode_big5(b"\x81", self.indexes, errors="replace"), "\uFFFD")
