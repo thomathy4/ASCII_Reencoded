@@ -1,0 +1,87 @@
+name: generate-iana-and-ebcdic-catalogues
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'generate_ebcdic_catalogues.py'
+      - 'ebcdic_single_byte_codec.py'
+      - 'generate_iana_registry.py'
+      - 'generate_catalogue.py'
+      - 'tests/test_ebcdic_catalogue_generator.py'
+      - 'tests/test_ebcdic_single_byte_codec.py'
+      - 'tests/test_iana_registry.py'
+      - '.github/workflows/generate-iana-ebcdic-catalogues.yml'
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download pinned ICU EBCDIC sources and generate single-byte catalogues
+        run: python generate_ebcdic_catalogues.py --download --output-dir data/ebcdic
+      - name: Generate the IANA charset registry inventory
+        run: python generate_iana_registry.py --download --ebcdic-manifest data/ebcdic/ebcdic-profiles.manifest.json --output-dir data/iana
+      - name: Verify EBCDIC tables, codecs, and IANA registry
+        run: |
+          python - <<'PY'
+          import csv
+          import json
+          from pathlib import Path
+          from ebcdic_single_byte_codec import decode_bytes, encode_text
+          ebcdic = Path("data/ebcdic")
+          manifest = json.loads((ebcdic / "ebcdic-profiles.manifest.json").read_text(encoding="ascii"))
+          profiles = manifest["profiles"]
+          assert len(profiles) >= 30, len(profiles)
+          for key, item in profiles.items():
+              path = ebcdic / item["csv_file"]
+              with path.open(encoding="utf-8", newline="") as handle:
+                  reader = csv.reader(handle)
+                  assert next(reader) == ["Character", "ASCII Re-encoding", "Definition"]
+                  count = 0
+                  for row in reader:
+                      assert len(row) == 3
+                      assert row[1].isascii() and row[2].isascii()
+                      count += 1
+              assert count == 256, (key, count)
+              profile = json.loads((ebcdic / item["codec_file"]).read_text(encoding="ascii"))
+              assert len(profile["byte_to_unicode"]) == 256
+          def load(ccsid):
+              return json.loads((ebcdic / f"ccsid_{ccsid:04d}.json").read_text(encoding="ascii"))
+          p37 = load(37)
+          p500 = load(500)
+          p1047 = load(1047)
+          p1140 = load(1140)
+          assert decode_bytes(bytes.fromhex("C1 F0"), p37) == "A0"
+          assert encode_text("A0", p37) == bytes.fromhex("C1 F0")
+          assert decode_bytes(bytes.fromhex("4A"), p37) == "\u00A2"
+          assert decode_bytes(bytes.fromhex("4A"), p500) == "["
+          assert decode_bytes(bytes.fromhex("B0"), p1047) == "\u00AC"
+          assert decode_bytes(bytes.fromhex("9F"), p1140) == "\u20AC"
+          iana = Path("data/iana")
+          iana_manifest = json.loads((iana / "iana-registry.manifest.json").read_text(encoding="ascii"))
+          assert iana_manifest["data_rows"] > 200
+          with (iana / "iana_charset_registry.csv").open(encoding="utf-8", newline="") as handle:
+              reader = csv.DictReader(handle)
+              assert "Coverage Status" in reader.fieldnames
+              rows = list(reader)
+          assert len(rows) == iana_manifest["data_rows"]
+          print(f"PASS EBCDIC profiles: {len(profiles)}; 256 byte rows each")
+          print(f"PASS IBM reference vectors: CCSID 37, 500, 1047, 1140")
+          print(f"PASS IANA registry rows: {len(rows)}")
+          PY
+      - name: Upload EBCDIC and IANA catalogues
+        uses: actions/upload-artifact@v4
+        with:
+          name: ASCII_Reencoded-IANA-EBCDIC-catalogues
+          path: |
+            data/ebcdic/*.csv
+            data/ebcdic/*.json
+            data/iana/*.csv
+            data/iana/*.json
+          compression-level: 6
+          retention-days: 90
