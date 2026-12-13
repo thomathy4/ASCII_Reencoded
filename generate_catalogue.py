@@ -7,6 +7,7 @@ import urllib.request
 
 UCD_VERSION = "18.0.0"
 UCD_URL = f"https://www.unicode.org/Public/{UCD_VERSION}/ucd/UnicodeData.txt"
+UCD_SHA256 = "0736451de439ae7baf1425136617da495e09ee5afbe6e394374db7009ea08950"
 
 def token(cp: int) -> str:
     return f"\\u{cp:04X}" if cp <= 0xFFFF else f"\\U{cp:08X}"
@@ -64,6 +65,11 @@ def ascii_safe(value: str) -> str:
 
 def generate(ucd: Path, output: Path, version: str = UCD_VERSION) -> dict:
     digest = hashlib.sha256(ucd.read_bytes()).hexdigest()
+    if version == UCD_VERSION and digest != UCD_SHA256:
+        raise ValueError(
+            f"Unicode {UCD_VERSION} UnicodeData.txt SHA-256 mismatch: "
+            f"expected {UCD_SHA256}, received {digest}"
+        )
     records = parse_ucd(ucd)
     output.parent.mkdir(parents=True, exist_ok=True)
     counts = {}
@@ -83,7 +89,10 @@ def generate(ucd: Path, output: Path, version: str = UCD_VERSION) -> dict:
     manifest = {
         "project": "ASCII_Reencoded", "unicode_version": version,
         "source_url": UCD_URL if version == UCD_VERSION else "user-supplied UnicodeData.txt",
-        "source_file": ucd.name, "source_sha256": digest, "catalogue_file": output.name,
+        "source_file": ucd.name, "source_sha256": digest,
+        "source_sha256_expected": UCD_SHA256 if version == UCD_VERSION else None,
+        "source_integrity": "verified" if version == UCD_VERSION else "not pinned",
+        "catalogue_file": output.name,
         "columns": ["Character", "ASCII Re-encoding", "Definition"],
         "data_rows": 0x110000, "code_point_range": "U+0000..U+10FFFF",
         "status_counts": counts,
