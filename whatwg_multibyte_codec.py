@@ -5,7 +5,7 @@ import argparse
 import json
 from pathlib import Path
 
-INDEX_LENGTHS = {"euc-kr": 23940, "big5": 19782, "jis0208": 11280, "jis0212": 8836, "gb18030": 23940}
+INDEX_LENGTHS = {"euc-kr": 23940, "big5": 19782, "jis0208": 11280, "jis0212": 8836, "iso-2022-jp-katakana": 63, "gb18030": 23940}
 GB18030_RANGE_LIMITS = (39419, 189000, 1237575)
 GB18030_PUA_ENCODER = {
     0xE78D: bytes.fromhex("A6 D9"), 0xE78E: bytes.fromhex("A6 DA"),
@@ -510,13 +510,214 @@ def encode_euc_jp(text: str, indexes: dict) -> bytes:
         output.extend((pointer // 94 + 0xA1, pointer % 94 + 0xA1))
     return bytes(output)
 
+
+def decode_iso2022_jp(data: bytes, indexes: dict, errors: str = "strict") -> str:
+    if errors not in ("strict", "replace"):
+        raise ValueError("errors must be 'strict' or 'replace'")
+    jis0208 = validate_index(indexes, "jis0208")
+    output = []
+    state = output_state = "ascii"
+    output_flag = False
+    pair_leading = None
+    escape_leading = None
+    escape_start_offset = None
+    escape_leading_offset = None
+    offset = 0
+    while True:
+        if offset >= len(data):
+            if state == "escape_start":
+                _decode_error(data, "iso2022_jp", escape_start_offset, len(data), "incomplete ISO-2022-JP escape", errors, output)
+                state = output_state
+                break
+            if state == "escape":
+                start = escape_start_offset
+                offset = escape_leading_offset
+                state = output_state
+                output_flag = False
+                _decode_error(data, "iso2022_jp", start, len(data), "incomplete ISO-2022-JP escape", errors, output)
+                continue
+            if state == "trailing":
+                _decode_error(data, "iso2022_jp", len(data) - 1, len(data), "incomplete ISO-2022-JP character pair", errors, output)
+                state = "leading"
+            break
+        byte = data[offset]
+        if state == "ascii":
+            if byte == 0x1B:
+                escape_start_offset = offset
+                state = "escape_start"
+                offset += 1
+            elif byte <= 0x7F and byte not in (0x0E, 0x0F):
+                output.append(chr(byte))
+                output_flag = False
+                offset += 1
+            else:
+                _decode_error(data, "iso2022_jp", offset, offset + 1, "invalid byte in ASCII state", errors, output)
+                output_flag = False
+                offset += 1
+        elif state == "roman":
+            if byte == 0x1B:
+                escape_start_offset = offset
+                state = "escape_start"
+                offset += 1
+            elif byte == 0x5C:
+                output.append("\u00A5")
+                output_flag = False
+                offset += 1
+            elif byte == 0x7E:
+                output.append("\u203E")
+                output_flag = False
+                offset += 1
+            elif byte <= 0x7F and byte not in (0x0E, 0x0F):
+                output.append(chr(byte))
+                output_flag = False
+                offset += 1
+            else:
+                _decode_error(data, "iso2022_jp", offset, offset + 1, "invalid byte in Roman state", errors, output)
+                output_flag = False
+                offset += 1
+        elif state == "katakana":
+            if byte == 0x1B:
+                escape_start_offset = offset
+                state = "escape_start"
+                offset += 1
+            elif 0x21 <= byte <= 0x5F:
+                output.append(chr(0xFF61 - 0x21 + byte))
+                output_flag = False
+                offset += 1
+            else:
+                _decode_error(data, "iso2022_jp", offset, offset + 1, "invalid byte in Katakana state", errors, output)
+                output_flag = False
+                offset += 1
+        elif state == "leading":
+            if byte == 0x1B:
+                escape_start_offset = offset
+                state = "escape_start"
+                offset += 1
+            elif 0x21 <= byte <= 0x7E:
+                pair_leading = byte
+                state = "trailing"
+                offset += 1
+            else:
+                _decode_error(data, "iso2022_jp", offset, offset + 1, "invalid JIS X 0208 leading byte", errors, output)
+                output_flag = False
+                offset += 1
+        elif state == "trailing":
+            if byte == 0x1B:
+                escape_start_offset = offset
+                state = "escape_start"
+                offset += 1
+                _decode_error(data, "iso2022_jp", escape_start_offset, offset, "escape interrupted a JIS X 0208 pair", errors, output)
+                output_flag = False
+            elif 0x21 <= byte <= 0x7E:
+                pointer = (pair_leading - 0x21) * 94 + byte - 0x21
+                cp = jis0208[pointer] if pointer < len(jis0208) else None
+                state = "leading"
+                offset += 1
+                if cp is None:
+                    _decode_error(data, "iso2022_jp", offset - 2, offset, "unmapped JIS X 0208 pointer", errors, output)
+                    output_flag = False
+                else:
+                    output.append(chr(cp))
+                    output_flag = False
+            else:
+                state = "leading"
+                _decode_error(data, "iso2022_jp", offset, offset + 1, "invalid JIS X 0208 trailing byte", errors, output)
+                output_flag = False
+                offset += 1
+        elif state == "escape_start":
+            if byte in (0x24, 0x28):
+                escape_leading = byte
+                escape_leading_offset = offset
+                state = "escape"
+                offset += 1
+            else:
+                start = escape_start_offset
+                state = output_state
+                output_flag = False
+                _decode_error(data, "iso2022_jp", start, start + 1, "invalid ISO-2022-JP escape start", errors, output)
+        elif state == "escape":
+            new_state = None
+            if escape_leading == 0x28 and byte == 0x42:
+                new_state = "ascii"
+            elif escape_leading == 0x28 and byte == 0x4A:
+                new_state = "roman"
+            elif escape_leading == 0x28 and byte == 0x49:
+                new_state = "katakana"
+            elif escape_leading == 0x24 and byte in (0x40, 0x42):
+                new_state = "leading"
+            if new_state is not None:
+                had_output = output_flag
+                state = output_state = new_state
+                output_flag = True
+                offset += 1
+                if had_output:
+                    _decode_error(data, "iso2022_jp", escape_start_offset, offset, "state change occurred before output", errors, output)
+            else:
+                start = escape_start_offset
+                offset = escape_leading_offset
+                state = output_state
+                output_flag = False
+                _decode_error(data, "iso2022_jp", start, min(len(data), offset + 2), "invalid ISO-2022-JP escape sequence", errors, output)
+    return "".join(output)
+
+def encode_iso2022_jp(text: str, indexes: dict) -> bytes:
+    jis0208 = validate_index(indexes, "jis0208")
+    katakana = validate_index(indexes, "iso-2022-jp-katakana")
+    reverse = build_reverse_index(jis0208)
+    output = bytearray()
+    state = "ascii"
+    for offset, character in enumerate(text):
+        cp = ord(character)
+        if 0xD800 <= cp <= 0xDFFF:
+            raise UnicodeEncodeError("iso2022_jp", text, offset, offset + 1, "surrogate is not a Unicode scalar value")
+        if cp < 0x80:
+            if state == "roman" and cp not in (0x5C, 0x7E) and cp not in (0x0E, 0x0F, 0x1B):
+                output.append(cp)
+                continue
+            if state == "ascii" and cp not in (0x0E, 0x0F, 0x1B):
+                output.append(cp)
+                continue
+            if state != "ascii":
+                output.extend(bytes.fromhex("1B 28 42"))
+                state = "ascii"
+            if cp in (0x0E, 0x0F, 0x1B):
+                raise UnicodeEncodeError("iso2022_jp", text, offset, offset + 1, "control character is forbidden in ASCII/Roman state")
+            output.append(cp)
+            continue
+        if cp in (0x00A5, 0x203E):
+            if state != "roman":
+                output.extend(bytes.fromhex("1B 28 4A"))
+                state = "roman"
+            output.append(0x5C if cp == 0x00A5 else 0x7E)
+            continue
+        if cp == 0x2212:
+            cp = 0xFF0D
+        if 0xFF61 <= cp <= 0xFF9F:
+            mapped = katakana[cp - 0xFF61]
+            if mapped is None:
+                raise UnicodeEncodeError("iso2022_jp", text, offset, offset + 1, "halfwidth Katakana has no ISO-2022-JP mapping")
+            cp = mapped
+        pointer = reverse.get(cp)
+        if pointer is None:
+            if state == "leading":
+                output.extend(bytes.fromhex("1B 28 42"))
+                state = "ascii"
+            raise UnicodeEncodeError("iso2022_jp", text, offset, offset + 1, "character is not representable in ISO-2022-JP")
+        if state != "leading":
+            output.extend(bytes.fromhex("1B 24 42"))
+            state = "leading"
+        output.extend((pointer // 94 + 0x21, pointer % 94 + 0x21))
+    if state != "ascii":
+        output.extend(bytes.fromhex("1B 28 42"))
+    return bytes(output)
+
 def load_indexes(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operation", choices=("encode", "decode"))
-    parser.add_argument("encoding", choices=("euc-kr", "big5", "shift_jis", "gbk", "gb18030", "euc-jp"))
+    parser.add_argument("encoding", choices=("euc-kr", "big5", "shift_jis", "gbk", "gb18030", "euc-jp", "iso-2022-jp"))
     parser.add_argument("value", help="Unicode text for encode; space-separated hex bytes for decode")
     parser.add_argument("--indexes", type=Path, default=Path("data/source/whatwg-indexes.json"))
     parser.add_argument("--errors", choices=("strict", "replace"), default="strict")
@@ -530,6 +731,8 @@ def main() -> int:
         result = encode_shift_jis(args.value, indexes) if args.operation == "encode" else decode_shift_jis(bytes.fromhex(args.value), indexes, args.errors)
     elif args.encoding == "euc-jp":
         result = encode_euc_jp(args.value, indexes) if args.operation == "encode" else decode_euc_jp(bytes.fromhex(args.value), indexes, args.errors)
+    elif args.encoding == "iso-2022-jp":
+        result = encode_iso2022_jp(args.value, indexes) if args.operation == "encode" else decode_iso2022_jp(bytes.fromhex(args.value), indexes, args.errors)
     elif args.encoding == "gbk":
         result = encode_gbk(args.value, indexes) if args.operation == "encode" else decode_gb18030(bytes.fromhex(args.value), indexes, args.errors)
     else:
