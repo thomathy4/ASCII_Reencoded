@@ -54,3 +54,22 @@ The Unicode block U+0000..U+007F is the later, familiar 128-position ASCII-compa
 ## 8. Non-goals
 
 No glyph rendering guarantee, pronunciation, semantic equivalence, transliteration, compatibility normalization, or byte-level decoding of arbitrary legacy encodings is implied. UTF-8/16/32 are encoding forms; ISO-8859, Windows code pages, Mac encodings, and other legacy repertoires are separate standards and require separately versioned mapping tables.
+
+## 9. Unicode encoding forms and schemes
+
+The UTF catalogue family enumerates all 1,114,112 Unicode code-point positions in separate UTF-8, UTF-16BE, UTF-16LE, UTF-32BE, and UTF-32LE tables. The 2,048 surrogate positions remain visible in each table but are marked not encodable because they are not Unicode scalar values. Noncharacters are scalar values and remain encodable.
+
+Each row preserves the three-column header. The Character column is a glyph or explicit label, ASCII Re-encoding is the Unicode code-point token, and Definition records the exact uppercase byte sequence for that encoding form. BOM-aware UTF-8/16/32 schemes are described separately in the manifest; BOM bytes are not prepended to each character mapping.
+
+## 10. WHATWG index and single-byte codec profile
+
+The WHATWG dataset is pinned to repository commit `45c90d7e46727d282aaf7794fbae60973831749b`. Its index CSVs preserve each pointer, mapped code point, and null pointer. For single-byte profiles, the ASCII identity region (bytes 0x00..0x7F) is listed explicitly and the index pointers 0..127 represent bytes 0x80..0xFF.
+
+The executable single-byte codec uses the same pinned index values:
+- Bytes 0x00..0x7F decode as their ASCII code points.
+- Bytes 0x80..0xFF decode through the named 128-entry index.
+- An undefined high-byte entry raises UnicodeDecodeError in strict mode or produces U+FFFD in replacement mode.
+- Encoding uses the first pointer for a code point when duplicate decode mappings exist; unrepresentable characters and surrogate values raise UnicodeEncodeError.
+- The supported profile names are the WHATWG single-byte index names, not all IANA charset labels.
+
+Multibyte index pointers remain logical indexes until their encoding-specific byte algorithm is implemented. No pointer is falsely described as a literal byte sequence. The WHATWG Encoding Standard's canonical labels and algorithms are a browser-oriented legacy compatibility subset, not a complete historical encoding registry.
